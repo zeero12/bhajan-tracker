@@ -1,0 +1,6 @@
+{
+  "name": "Bhajan Tracker",
+  "description": "Spiritual habit tracking and devotional chanting (Naam Jap) counter",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Poppins", ui-serif, Georgia, serif;
+
+  --color-primary: #3D3580;
+  --color-secondary: #F7B6C2;
+  --color-destructive: #ef4444;
+
+  --color-background: var(--bg-base);
+  --color-card: var(--bg-card);
+  --color-foreground: var(--text-base);
+  --color-muted: var(--bg-muted);
+  --color-muted-foreground: var(--text-muted);
+  --color-border: var(--border-base);
+}
+
+@layer base {
+  :root {
+    --bg-base: #FFF5ED;
+    --bg-card: #FFF5ED;
+    --text-base: #1E1B3A;
+    --text-muted: #6B6A80;
+    --bg-muted: #F7B6C2;
+    --border-base: #E2D3DF;
+  }
+
+  .dark {
+    --bg-base: #1E1B3A;
+    --bg-card: #2D2B55;
+    --text-base: #FFF5ED;
+    --text-muted: #6B6A80;
+    --bg-muted: #2E2A50;
+    --border-base: #4A4880;
+
+    --color-primary: #F472B6;
+    --color-background: var(--bg-base);
+    --color-card: var(--bg-card);
+    --color-foreground: var(--text-base);
+    --color-muted: var(--bg-muted);
+    --color-muted-foreground: var(--text-muted);
+    --color-border: var(--border-base);
+  }
+
+  body {
+    @apply font-sans;
+    font-weight: 400;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+  }
+}

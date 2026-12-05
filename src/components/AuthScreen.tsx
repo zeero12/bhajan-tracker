@@ -9,25 +9,17 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ theme, onAuthComplete }: AuthScreenProps) {
-  const isDark = theme === 'dark';
+  const baseButtonClass =
+    'w-full py-4 rounded-[24px] border-b-[6px] shadow-card-3d font-semibold text-[15px] flex items-center justify-center gap-3 min-h-[56px] transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] cursor-pointer';
 
-  const getGoogleButtonClass = () => {
-    return isDark
-      ? `w-full py-4 rounded-[24px] bg-card text-foreground border-b-[6px] border-[#3D337A] shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)] font-semibold text-[15px] flex items-center justify-center gap-3 min-h-[56px] transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] cursor-pointer`
-      : `w-full py-4 rounded-[24px] bg-white text-foreground border-b-[6px] border-[#E4D4C8] shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)] font-semibold text-[15px] flex items-center justify-center gap-3 min-h-[56px] transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] cursor-pointer`;
-  };
+  const getGoogleButtonClass = () =>
+    `${baseButtonClass} bg-surface-elevated text-foreground border-border-3d`;
 
-  const getAppleButtonClass = () => {
-    return isDark
-      ? `w-full py-4 rounded-[24px] bg-foreground text-background border-b-[6px] border-[#D9BDBF] shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)] font-semibold text-[15px] flex items-center justify-center gap-3 min-h-[56px] transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] cursor-pointer`
-      : `w-full py-4 rounded-[24px] bg-foreground text-background border-b-[6px] border-[#181335] shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)] font-semibold text-[15px] flex items-center justify-center gap-3 min-h-[56px] transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] cursor-pointer`;
-  };
+  const getAppleButtonClass = () =>
+    `${baseButtonClass} bg-foreground text-background border-border-selected`;
 
-  const getEmailButtonClass = () => {
-    return isDark
-      ? `w-full py-4 rounded-[24px] bg-foreground/[0.06] text-foreground border-b-[6px] border-[#3D337A] shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)] font-semibold text-[15px] flex items-center justify-center gap-3 min-h-[56px] transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] cursor-pointer`
-      : `w-full py-4 rounded-[24px] bg-foreground/[0.06] text-foreground border-b-[6px] border-[#E4D4C8] shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)] font-semibold text-[15px] flex items-center justify-center gap-3 min-h-[56px] transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] cursor-pointer`;
-  };
+  const getEmailButtonClass = () =>
+    `${baseButtonClass} bg-foreground/[0.06] text-foreground border-border-3d`;
 
   return (
     <motion.div

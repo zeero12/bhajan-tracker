@@ -27,70 +27,48 @@ export function LanguageScreen({
 
   const getCardClass = (lang: 'en' | 'hi') => {
     const isSelected = selectedLang === lang;
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return isDark
-        ? `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] bg-[#F7D7DD] border-[#D9BDBF]`
-        : `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] bg-[#261F53] border-[#181335]`;
-    } else {
-      return isDark
-        ? `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] bg-card border-[#3D337A] active:border-[#F39C34]`
-        : `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] bg-card border-[#E4D4C8] active:border-[#F39C34]`;
-    }
+    const base =
+      'w-full p-[22px] rounded-[24px] border-b-[6px] shadow-card-3d flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985]';
+    return isSelected
+      ? `${base} bg-surface-selected border-border-selected`
+      : `${base} bg-card border-border-3d active:border-accent`;
   };
 
   const getIconBoxClass = (lang: 'en' | 'hi') => {
     const isSelected = selectedLang === lang;
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return isDark
-        ? `w-[52px] h-[52px] rounded-[18px] flex items-center justify-center shrink-0 shadow-[0px_2px_8px_rgba(0,0,0,0.2),inset_0px_1px_1px_rgba(255,255,255,0.1)] transition-colors duration-[250ms] bg-[#261F53]/10`
-        : `w-[52px] h-[52px] rounded-[18px] flex items-center justify-center shrink-0 shadow-[0px_2px_8px_rgba(0,0,0,0.04),inset_0px_1px_1px_rgba(255,255,255,0.5)] transition-colors duration-[250ms] bg-white/10`;
-    } else {
-      return isDark
-        ? `w-[52px] h-[52px] rounded-[18px] flex items-center justify-center shrink-0 shadow-[0px_2px_8px_rgba(0,0,0,0.2),inset_0px_1px_1px_rgba(255,255,255,0.1)] transition-colors duration-[250ms] bg-[#F7D7DD]/15`
-        : `w-[52px] h-[52px] rounded-[18px] flex items-center justify-center shrink-0 shadow-[0px_2px_8px_rgba(0,0,0,0.04),inset_0px_1px_1px_rgba(255,255,255,0.5)] transition-colors duration-[250ms] bg-[#F7D7DD]`;
-    }
+    const base =
+      'w-[52px] h-[52px] rounded-[18px] flex items-center justify-center shrink-0 shadow-icon-box transition-colors duration-[250ms]';
+    return isSelected
+      ? `${base} bg-surface-selected-foreground/10`
+      : `${base} bg-icon-tile`;
   };
 
   const getIconTextClass = (lang: 'en' | 'hi') => {
     const isSelected = selectedLang === lang;
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return `text-lg font-bold transition-colors duration-[250ms] ${isDark ? 'text-[#261F53]' : 'text-white'}`;
-    } else {
-      return `text-lg font-bold transition-colors duration-[250ms] text-foreground`;
-    }
+    return `text-lg font-bold transition-colors duration-[250ms] ${
+      isSelected ? 'text-surface-selected-foreground' : 'text-foreground'
+    }`;
   };
 
   const getTitleClass = (lang: 'en' | 'hi') => {
     const isSelected = selectedLang === lang;
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return `text-base font-semibold transition-colors duration-[250ms] ${isDark ? 'text-[#261F53]' : 'text-white'}`;
-    } else {
-      return `text-base font-semibold transition-colors duration-[250ms] text-foreground`;
-    }
+    return `text-base font-semibold transition-colors duration-[250ms] ${
+      isSelected ? 'text-surface-selected-foreground' : 'text-foreground'
+    }`;
   };
 
   const getSubtitleClass = (lang: 'en' | 'hi') => {
     const isSelected = selectedLang === lang;
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return `text-sm mt-0.5 transition-colors duration-[250ms] ${isDark ? 'text-[#261F53]/80' : 'text-white/80'}`;
-    } else {
-      return `text-sm mt-0.5 transition-colors duration-[250ms] text-muted-foreground`;
-    }
+    return `text-sm mt-0.5 transition-colors duration-[250ms] ${
+      isSelected ? 'text-surface-selected-foreground/80' : 'text-muted-foreground'
+    }`;
   };
 
   const getChevronClass = (lang: 'en' | 'hi') => {
     const isSelected = selectedLang === lang;
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return `ml-auto transition-colors duration-[250ms] ${isDark ? 'text-[#261F53]/60' : 'text-white/70'}`;
-    } else {
-      return `ml-auto transition-colors duration-[250ms] ${isDark ? 'text-white/50' : 'text-[#6B6A80]'}`;
-    }
+    return `ml-auto transition-colors duration-[250ms] ${
+      isSelected ? 'text-surface-selected-subtle' : 'text-chevron-muted'
+    }`;
   };
 
   return (

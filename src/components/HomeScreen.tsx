@@ -242,15 +242,15 @@ export function HomeScreen({ theme }: { theme: Theme }) {
   };
 
   const getIconContainerClass = (catId: string, sizeClass: string) => {
-    if (isDark) {
-      return `${sizeClass} rounded-2xl bg-background border border-border flex items-center justify-center`;
-    }
-    let bgClass = 'bg-secondary/20';
-    if (catId === 'naam_jap') bgClass = 'bg-[#F7B6C2]/40';
-    else if (catId === 'vaani_path') bgClass = 'bg-[#FDE68A]/40';
-    else if (catId === 'brahmacharya') bgClass = 'bg-[#FECDD3]/40';
-    else if (catId === 'brahma_muhurata') bgClass = 'bg-[#BFDBFE]/40';
-    return `${sizeClass} rounded-full ${bgClass} flex items-center justify-center`;
+    const shapeClass = isDark ? 'rounded-2xl' : 'rounded-full';
+    const bgByCategory: Record<string, string> = {
+      naam_jap: 'bg-icon-tint-chanting',
+      vaani_path: 'bg-icon-tint-scripture',
+      brahmacharya: 'bg-icon-tint-discipline',
+      brahma_muhurata: 'bg-icon-tint-routine',
+    };
+    const bgClass = bgByCategory[catId] || 'bg-icon-tint-default';
+    return `${sizeClass} ${shapeClass} ${bgClass} border border-icon-box-border flex items-center justify-center`;
   };
 
   useEffect(() => {
@@ -552,12 +552,12 @@ export function HomeScreen({ theme }: { theme: Theme }) {
             
             <div className="p-6 pb-0 shrink-0">
               <div className="flex p-1 rounded-2xl bg-card border border-border/50">
-                <button onClick={() => setActiveTab('calendar')} className={`flex-1 py-2 rounded-xl text-xs font-bold relative ${activeTab === 'calendar' ? (isDark ? 'text-foreground' : 'text-white') : 'text-muted-foreground'}`}>
-                  {activeTab === 'calendar' && <motion.div layoutId="activeSubView" className={`absolute inset-0 rounded-xl shadow-sm ${isDark ? 'bg-background' : 'bg-primary'}`} />}
+                <button onClick={() => setActiveTab('calendar')} className={`flex-1 py-2 rounded-xl text-xs font-bold relative ${activeTab === 'calendar' ? 'text-tab-active-foreground' : 'text-muted-foreground'}`}>
+                  {activeTab === 'calendar' && <motion.div layoutId="activeSubView" className="absolute inset-0 rounded-xl shadow-sm bg-tab-active" />}
                   <span className="relative z-10">Calendar</span>
                 </button>
-                <button onClick={() => setActiveTab('edit')} className={`flex-1 py-2 rounded-xl text-xs font-bold relative ${activeTab === 'edit' ? (isDark ? 'text-foreground' : 'text-white') : 'text-muted-foreground'}`}>
-                  {activeTab === 'edit' && <motion.div layoutId="activeSubView" className={`absolute inset-0 rounded-xl shadow-sm ${isDark ? 'bg-background' : 'bg-primary'}`} />}
+                <button onClick={() => setActiveTab('edit')} className={`flex-1 py-2 rounded-xl text-xs font-bold relative ${activeTab === 'edit' ? 'text-tab-active-foreground' : 'text-muted-foreground'}`}>
+                  {activeTab === 'edit' && <motion.div layoutId="activeSubView" className="absolute inset-0 rounded-xl shadow-sm bg-tab-active" />}
                   <span className="relative z-10">Edit</span>
                 </button>
               </div>
@@ -583,8 +583,8 @@ export function HomeScreen({ theme }: { theme: Theme }) {
               <Sliders size={20} className="rotate-90" />
             </button>
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2">
-              <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center ${isDark ? 'border-secondary/80' : 'border-[#F7B6C2] bg-[#F7B6C2]/20'}`}>
-                <Flame size={14} className={isDark ? 'text-[#F472B6] fill-[#F472B6]' : 'text-[#F39C34] fill-[#F39C34]'} />
+              <div className="w-8 h-8 rounded-full border-2 flex items-center justify-center border-badge-ring-border bg-badge-ring-bg">
+                <Flame size={14} className="text-badge-icon fill-badge-icon" />
               </div>
               <div className="flex items-baseline">
                 <span className="text-base font-bold tracking-tight text-foreground">Bhajan</span>
@@ -630,7 +630,7 @@ export function HomeScreen({ theme }: { theme: Theme }) {
                    <div className="text-[13px] italic font-serif text-muted-foreground px-1 mb-2">"Your sadhana shapes your soul."</div>
                    <div ref={dateScrollRef} className="flex gap-3 overflow-x-auto py-4 -mx-6 px-6 no-scrollbar snap-x snap-mandatory" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', scrollBehavior: 'smooth' }}>
                      {generateDays().map(d => (
-                       <div key={d.dateStr} data-selected={selectedDayStr === d.dateStr} onClick={() => setSelectedDayStr(d.dateStr)} className={`shrink-0 snap-center flex flex-col items-center justify-center transition-all duration-[180ms] ease-out cursor-pointer active:scale-95 ${selectedDayStr === d.dateStr ? 'min-w-[68px] py-5 rounded-[32px] bg-primary text-white shadow-[0px_6px_16px_rgba(0,0,0,0.15)] scale-[1.02] border-b-[4px] border-primary/20' : `min-w-[58px] py-4 rounded-[28px] bg-card border border-border border-b-[4px] ${isDark ? 'border-b-border' : 'border-b-[#E5D9D0]'} text-muted-foreground shadow-sm`}`}>
+                       <div key={d.dateStr} data-selected={selectedDayStr === d.dateStr} onClick={() => setSelectedDayStr(d.dateStr)} className={`shrink-0 snap-center flex flex-col items-center justify-center transition-all duration-[180ms] ease-out cursor-pointer active:scale-95 ${selectedDayStr === d.dateStr ? 'min-w-[68px] py-5 rounded-[32px] bg-primary text-white shadow-[0px_6px_16px_rgba(0,0,0,0.15)] scale-[1.02] border-b-[4px] border-primary/20' : 'min-w-[58px] py-4 rounded-[28px] bg-card border border-border border-b-[4px] border-b-border-card-b text-muted-foreground shadow-sm'}`}>
                          <div className="text-[10px] uppercase font-bold opacity-60 mb-1">{d.label}</div>
                          <div className="text-lg font-bold leading-none">{d.date}</div>
                          {d.isToday && <div className={`w-1 h-1 rounded-full mt-1.5 ${selectedDayStr === d.dateStr ? 'bg-white' : 'bg-primary'}`} />}
@@ -643,7 +643,7 @@ export function HomeScreen({ theme }: { theme: Theme }) {
                        const isDone = cat.logs?.[selectedDayStr];
                        const isDragging = draggingId === cat.id;
                        return (
-                         <div key={cat.id} data-drag-id={cat.id} onPointerDown={e => handlePointerDown(e, cat.id)} className={`flex items-center gap-4 p-4 rounded-[24px] border border-border border-b-[6px] ${isDark ? 'border-b-border' : 'border-b-[#E5D9D0]'} shadow-md transition-all duration-[180ms] ease-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative ${isDragging ? 'bg-card/80 border-primary scale-[1.03] shadow-xl z-40' : isDark ? 'bg-card' : 'bg-card shadow-sm shadow-black/5'}`}>
+                         <div key={cat.id} data-drag-id={cat.id} onPointerDown={e => handlePointerDown(e, cat.id)} className={`flex items-center gap-4 p-4 rounded-[24px] border border-border border-b-[6px] border-b-border-card-b transition-all duration-[180ms] ease-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative ${isDragging ? 'bg-card/80 border-primary scale-[1.03] shadow-xl z-40' : 'bg-card shadow-elevated-card'}`}>
                            <div className={getIconContainerClass(cat.id, 'w-11 h-11')} style={{ color: cat.color }}>
                              <IconC size={20} />
                            </div>
@@ -664,7 +664,7 @@ export function HomeScreen({ theme }: { theme: Theme }) {
                    {categories.filter(c => !c.archived).map(cat => {
                      const IconC = iconMap[cat.iconName] || CircleDot;
                      return (
-                       <div key={cat.id} className={`p-5 rounded-[32px] border border-border border-b-[6px] ${isDark ? 'border-b-border' : 'border-b-[#E5D9D0]'} transition-all duration-[180ms] ease-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative ${isDark ? 'bg-card shadow-md' : 'bg-card shadow-sm shadow-black/5'}`}>
+                       <div key={cat.id} className="p-5 rounded-[32px] border border-border border-b-[6px] border-b-border-card-b transition-all duration-[180ms] ease-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative bg-card shadow-elevated-card">
                          <div className="flex items-start justify-between mb-4">
                            <div className="flex gap-3 items-center">
                              <div className={getIconContainerClass(cat.id, 'w-10 h-10')} style={{ color: cat.color }}>
@@ -728,7 +728,7 @@ export function HomeScreen({ theme }: { theme: Theme }) {
                    {categories.filter(c => !c.archived).map(cat => {
                      const IconC = iconMap[cat.iconName] || CircleDot;
                      return (
-                       <div key={cat.id} className={`p-5 rounded-[32px] border border-border border-b-[6px] ${isDark ? 'border-b-border shadow-md' : 'border-b-[#E5D9D0] shadow-sm shadow-black/5'} transition-all duration-[180ms] ease-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative bg-card`}>
+                       <div key={cat.id} className="p-5 rounded-[32px] border border-border border-b-[6px] border-b-border-card-b shadow-elevated-card transition-all duration-[180ms] ease-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative bg-card">
                          <div className="flex gap-3 items-center mb-4">
                            <div className="w-10 h-10 rounded-2xl bg-background border border-border flex items-center justify-center" style={{ color: cat.color }}>
                              <IconC size={18} />
@@ -759,7 +759,7 @@ export function HomeScreen({ theme }: { theme: Theme }) {
         </div>
       </div>
 
-      <button onClick={() => setAddPracticeStep('select')} className={`absolute bottom-[88px] right-6 w-14 h-14 rounded-full text-white shadow-xl flex items-center justify-center active:scale-90 transition-transform z-50 ${isDark ? 'bg-primary shadow-primary/30' : 'bg-[#F472B6] shadow-[#F472B6]/30'}`}>
+      <button onClick={() => setAddPracticeStep('select')} className="absolute bottom-[88px] right-6 w-14 h-14 rounded-full text-white shadow-xl flex items-center justify-center active:scale-90 transition-transform z-50 bg-fab shadow-fab/30">
         <Plus size={24} className="text-white" />
       </button>
 

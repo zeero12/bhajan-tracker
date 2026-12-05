@@ -43,55 +43,32 @@ export function Onboarding1({ theme, onNext, language }: Onboarding1Props) {
   };
 
   const getCardClass = (isSelected: boolean) => {
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return isDark
-        ? `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] bg-[#F7D7DD] border-[#D9BDBF]`
-        : `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] bg-[#261F53] border-[#181335]`;
-    } else {
-      return isDark
-        ? `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] bg-card border-[#3D337A] active:border-[#F39C34]`
-        : `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] bg-card border-[#E4D4C8] active:border-[#F39C34]`;
-    }
+    const base =
+      'w-full p-[22px] rounded-[24px] border-b-[6px] shadow-card-3d flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985]';
+    return isSelected
+      ? `${base} bg-surface-selected border-border-selected`
+      : `${base} bg-card border-border-3d active:border-accent`;
   };
 
-  const getTitleClass = (isSelected: boolean) => {
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return `text-sm font-semibold transition-colors duration-[250ms] ${isDark ? 'text-[#261F53]' : 'text-white'}`;
-    } else {
-      return `text-sm font-semibold text-foreground transition-colors duration-[250ms]`;
-    }
-  };
+  const getTitleClass = (isSelected: boolean) =>
+    `text-sm font-semibold transition-colors duration-[250ms] ${
+      isSelected ? 'text-surface-selected-foreground' : 'text-foreground'
+    }`;
 
-  const getSubtitleClass = (isSelected: boolean) => {
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return `text-xs transition-colors duration-[250ms] mt-0.5 ${isDark ? 'text-[#261F53]/80' : 'text-white/80'}`;
-    } else {
-      return `text-xs text-muted-foreground transition-colors duration-[250ms] mt-0.5`;
-    }
-  };
+  const getSubtitleClass = (isSelected: boolean) =>
+    `text-xs transition-colors duration-[250ms] mt-0.5 ${
+      isSelected ? 'text-surface-selected-foreground/80' : 'text-muted-foreground'
+    }`;
 
-  const getAvatarClass = (isSelected: boolean) => {
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return isDark
-        ? `w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden transition-colors duration-[250ms] bg-[#261F53]/10 text-[#261F53]`
-        : `w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden transition-colors duration-[250ms] bg-white/15 text-white`;
-    } else {
-      return `w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden transition-colors duration-[250ms] bg-muted text-muted-foreground`;
-    }
-  };
+  const getAvatarClass = (isSelected: boolean) =>
+    `w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden transition-colors duration-[250ms] ${
+      isSelected
+        ? 'bg-surface-selected-chip text-surface-selected-foreground'
+        : 'bg-muted text-muted-foreground'
+    }`;
 
-  const getIconColorClass = (isSelected: boolean) => {
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return isDark ? 'text-[#261F53]' : 'text-white';
-    } else {
-      return 'text-muted-foreground';
-    }
-  };
+  const getIconColorClass = (isSelected: boolean) =>
+    isSelected ? 'text-surface-selected-foreground' : 'text-muted-foreground';
 
   return (
     <div className="h-full flex flex-col bg-background">
@@ -102,12 +79,8 @@ export function Onboarding1({ theme, onNext, language }: Onboarding1Props) {
         <div />
       </div>
 
-      <div className={`mx-6 mb-6 h-1.5 w-full max-w-[calc(100%-3rem)] rounded-full overflow-hidden ${
-        theme === 'dark' ? 'bg-[#2E2A50]' : 'bg-[#E4D4C8]'
-      }`}>
-        <div className={`h-full rounded-full transition-all duration-500 ${
-          theme === 'dark' ? 'bg-[#F7D7DD]' : 'bg-[#261F53]'
-        }`} style={{ width: '33.33%' }} />
+      <div className="mx-6 mb-6 h-1.5 w-full max-w-[calc(100%-3rem)] rounded-full overflow-hidden bg-progress-track">
+        <div className="h-full rounded-full transition-all duration-500 bg-surface-selected" style={{ width: '33.33%' }} />
       </div>
 
       <div className="px-6 mb-6">
@@ -158,7 +131,7 @@ export function Onboarding1({ theme, onNext, language }: Onboarding1Props) {
               </div>
               <CheckCircle
                 size={16}
-                className={`transition-colors duration-[250ms] ${isSelected ? (theme === 'dark' ? 'text-[#261F53]' : 'text-white') : 'invisible'}`}
+                className={`transition-colors duration-[250ms] ${isSelected ? 'text-surface-selected-foreground' : 'invisible'}`}
               />
             </div>
           );
@@ -177,7 +150,7 @@ export function Onboarding1({ theme, onNext, language }: Onboarding1Props) {
           </div>
           <CheckCircle
             size={16}
-            className={`transition-colors duration-[250ms] ${selectedGuru === 'other' ? (theme === 'dark' ? 'text-[#261F53]' : 'text-white') : 'invisible'}`}
+            className={`transition-colors duration-[250ms] ${selectedGuru === 'other' ? 'text-surface-selected-foreground' : 'invisible'}`}
           />
         </div>
 
@@ -202,14 +175,12 @@ export function Onboarding1({ theme, onNext, language }: Onboarding1Props) {
                   onBlur={() => setCustomGuruTouched(true)}
                   className={`w-full px-5 py-4 rounded-[20px] bg-card border-2 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all duration-200 ${
                     customGuruName.trim() === '' && customGuruTouched
-                      ? 'border-red-500/80 focus:border-red-500'
-                      : theme === 'dark'
-                        ? 'border-[#3D337A] focus:border-[#F7D7DD]'
-                        : 'border-[#E4D4C8] focus:border-[#261F53]'
+                      ? 'border-destructive/80 focus:border-destructive'
+                      : 'border-border-3d focus:border-surface-selected'
                   }`}
                 />
                 {customGuruName.trim() === '' && customGuruTouched && (
-                  <p className="text-xs text-red-500 mt-1.5 ml-3 font-medium">
+                  <p className="text-xs text-destructive mt-1.5 ml-3 font-medium">
                     * Please enter the Guru's name to continue
                   </p>
                 )}
@@ -220,11 +191,7 @@ export function Onboarding1({ theme, onNext, language }: Onboarding1Props) {
                 placeholder="Sampradaya (Optional)"
                 value={customSampradaya}
                 onChange={(e) => setCustomSampradaya(e.target.value)}
-                className={`w-full px-5 py-4 rounded-[20px] bg-card border-2 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all duration-200 ${
-                  theme === 'dark'
-                    ? 'border-[#3D337A] focus:border-[#F7D7DD]'
-                    : 'border-[#E4D4C8] focus:border-[#261F53]'
-                }`}
+                className="w-full px-5 py-4 rounded-[20px] bg-card border-2 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all duration-200 border-border-3d focus:border-surface-selected"
               />
             </motion.div>
           )}
@@ -243,7 +210,7 @@ export function Onboarding1({ theme, onNext, language }: Onboarding1Props) {
           </div>
           <CheckCircle
             size={16}
-            className={`transition-colors duration-[250ms] ${selectedGuru === 'not-initiated' ? (theme === 'dark' ? 'text-[#261F53]' : 'text-white') : 'invisible'}`}
+            className={`transition-colors duration-[250ms] ${selectedGuru === 'not-initiated' ? 'text-surface-selected-foreground' : 'invisible'}`}
           />
         </div>
       </div>

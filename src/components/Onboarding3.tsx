@@ -27,46 +27,29 @@ export function Onboarding3({ theme, onNext, practiceLevel, language }: Onboardi
   const [editTargetString, setEditTargetString] = useState('');
 
   const getCardClass = (isSelected: boolean) => {
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return isDark
-        ? `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative bg-[#F7D7DD] border-[#D9BDBF]`
-        : `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative bg-[#261F53] border-[#181335]`;
-    } else {
-      return isDark
-        ? `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative bg-card border-[#3D337A] active:border-[#F39C34]`
-        : `w-full p-[22px] rounded-[24px] border-b-[6px] shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)] flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative bg-card border-[#E4D4C8] active:border-[#F39C34]`;
-    }
+    const base =
+      'w-full p-[22px] rounded-[24px] border-b-[6px] shadow-card-3d flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative';
+    return isSelected
+      ? `${base} bg-surface-selected border-border-selected`
+      : `${base} bg-card border-border-3d active:border-accent`;
   };
 
-  const getIconContainerClass = (isSelected: boolean) => {
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return isDark
-        ? `w-11 h-11 rounded-xl flex items-center justify-center transition-colors duration-[250ms] bg-[#261F53]/10 text-[#261F53]`
-        : `w-11 h-11 rounded-xl flex items-center justify-center transition-colors duration-[250ms] bg-white/15 text-white`;
-    } else {
-      return `w-11 h-11 rounded-xl flex items-center justify-center transition-colors duration-[250ms] bg-muted text-muted-foreground`;
-    }
-  };
+  const getIconContainerClass = (isSelected: boolean) =>
+    `w-11 h-11 rounded-xl flex items-center justify-center transition-colors duration-[250ms] ${
+      isSelected
+        ? 'bg-surface-selected-chip text-surface-selected-foreground'
+        : 'bg-muted text-muted-foreground'
+    }`;
 
-  const getTitleClass = (isSelected: boolean) => {
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return `text-sm font-semibold transition-colors duration-[250ms] ${isDark ? 'text-[#261F53]' : 'text-white'}`;
-    } else {
-      return `text-sm font-semibold text-foreground transition-colors duration-[250ms]`;
-    }
-  };
+  const getTitleClass = (isSelected: boolean) =>
+    `text-sm font-semibold transition-colors duration-[250ms] ${
+      isSelected ? 'text-surface-selected-foreground' : 'text-foreground'
+    }`;
 
-  const getSubtitleClass = (isSelected: boolean) => {
-    const isDark = theme === 'dark';
-    if (isSelected) {
-      return `text-xs transition-colors duration-[250ms] mt-0.5 ${isDark ? 'text-[#261F53]/80' : 'text-white/80'}`;
-    } else {
-      return `text-xs text-muted-foreground transition-colors duration-[250ms] mt-0.5`;
-    }
-  };
+  const getSubtitleClass = (isSelected: boolean) =>
+    `text-xs transition-colors duration-[250ms] mt-0.5 ${
+      isSelected ? 'text-surface-selected-foreground/80' : 'text-muted-foreground'
+    }`;
 
   // Set default target based on selection
   useEffect(() => {
@@ -172,12 +155,8 @@ export function Onboarding3({ theme, onNext, practiceLevel, language }: Onboardi
 
   const isEnabled = practiceSource === 'inapp' || (practiceSource === 'manual' && manualMethod !== null);
 
-  const getTargetCardClass = () => {
-    const isDark = theme === 'dark';
-    return isDark
-      ? "mx-6 mb-6 p-[22px] rounded-[24px] border-b-[6px] border-[#3D337A] bg-card shadow-[0px_8px_22px_rgba(0,0,0,0.3),inset_0px_1px_1px_rgba(255,255,255,0.1)]"
-      : "mx-6 mb-6 p-[22px] rounded-[24px] border-b-[6px] border-[#E4D4C8] bg-card shadow-[0px_8px_22px_rgba(30,27,58,0.08),inset_0px_1px_1px_rgba(255,255,255,0.8)]";
-  };
+  const getTargetCardClass = () =>
+    'mx-6 mb-6 p-[22px] rounded-[24px] border-b-[6px] border-border-3d bg-card shadow-card-3d';
 
   const renderTargetSetter = () => {
     if (practiceSource === 'manual' && manualMethod === 'done') {
@@ -320,12 +299,8 @@ export function Onboarding3({ theme, onNext, practiceLevel, language }: Onboardi
         <div />
       </div>
 
-      <div className={`mx-6 mb-6 h-1.5 w-full max-w-[calc(100%-3rem)] rounded-full overflow-hidden shrink-0 ${
-        theme === 'dark' ? 'bg-[#2E2A50]' : 'bg-[#E4D4C8]'
-      }`}>
-        <div className={`h-full rounded-full transition-all duration-500 ${
-          theme === 'dark' ? 'bg-[#F7D7DD]' : 'bg-[#261F53]'
-        }`} style={{ width: '100%' }} />
+      <div className="mx-6 mb-6 h-1.5 w-full max-w-[calc(100%-3rem)] rounded-full overflow-hidden shrink-0 bg-progress-track">
+        <div className="h-full rounded-full transition-all duration-500 bg-surface-selected" style={{ width: '100%' }} />
       </div>
 
       <div className="px-6 pt-2 mb-6 shrink-0">
@@ -375,7 +350,7 @@ export function Onboarding3({ theme, onNext, practiceLevel, language }: Onboardi
           </div>
           <div className={`absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide transition-colors duration-[250ms] ${
             practiceSource === 'inapp'
-              ? theme === 'dark' ? 'bg-[#261F53]/15 text-[#261F53]' : 'bg-white/20 text-white'
+              ? 'bg-surface-selected-badge text-surface-selected-foreground'
               : 'bg-primary/20 text-primary'
           }`}>
             AUTO-TRACKED

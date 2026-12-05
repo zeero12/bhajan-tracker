@@ -14,6 +14,39 @@
   --color-muted: var(--bg-muted);
   --color-muted-foreground: var(--text-muted);
   --color-border: var(--border-base);
+
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-accent: var(--accent);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border-3d: var(--border-3d);
+  --color-surface-selected: var(--surface-selected);
+  --color-border-selected: var(--border-selected);
+  --color-surface-selected-foreground: var(--surface-selected-foreground);
+  --color-surface-selected-chip: var(--surface-selected-chip);
+  --color-surface-selected-badge: var(--surface-selected-badge);
+  --color-surface-selected-subtle: var(--surface-selected-subtle);
+  --color-icon-tile: var(--icon-tile);
+  --color-chevron-muted: var(--chevron-muted);
+  --color-progress-track: var(--progress-track);
+  --color-device-frame-border: var(--device-frame-border);
+  --color-badge-ring-bg: var(--badge-ring-bg);
+  --color-badge-ring-border: var(--badge-ring-border);
+  --color-badge-icon: var(--badge-icon);
+  --color-tab-active: var(--tab-active);
+  --color-tab-active-foreground: var(--tab-active-foreground);
+  --color-border-card-b: var(--border-card-b);
+  --color-fab: var(--fab);
+  --color-icon-box-border: var(--icon-box-border);
+  --color-icon-tint-chanting: var(--icon-tint-chanting);
+  --color-icon-tint-scripture: var(--icon-tint-scripture);
+  --color-icon-tint-discipline: var(--icon-tint-discipline);
+  --color-icon-tint-routine: var(--icon-tint-routine);
+  --color-icon-tint-default: var(--icon-tint-default);
+
+  --shadow-card-3d: var(--card-3d-shadow);
+  --shadow-icon-box: var(--icon-box-shadow);
+  --shadow-elevated-card: var(--elevated-card-shadow);
 }
 
 @layer base {
@@ -24,6 +57,39 @@
     --text-muted: #6B6A80;
     --bg-muted: #F7B6C2;
     --border-base: #E2D3DF;
+
+    --brand-surface: #FFF5ED;
+    --brand-foreground: #261F53;
+    --accent: #F39C34;
+    --surface-elevated: #FFFFFF;
+    --border-3d: #E4D4C8;
+    --surface-selected: #261F53;
+    --border-selected: #181335;
+    --surface-selected-foreground: #FFFFFF;
+    --surface-selected-chip: rgba(255, 255, 255, 0.15);
+    --surface-selected-badge: rgba(255, 255, 255, 0.20);
+    --surface-selected-subtle: rgba(255, 255, 255, 0.70);
+    --icon-tile: #F7D7DD;
+    --chevron-muted: #6B6A80;
+    --progress-track: #E4D4C8;
+    --device-frame-border: #F7B6C2;
+    --badge-ring-bg: rgba(247, 182, 194, 0.20);
+    --badge-ring-border: #F7B6C2;
+    --badge-icon: #F39C34;
+    --tab-active: #3D3580;
+    --tab-active-foreground: #FFFFFF;
+    --border-card-b: #E5D9D0;
+    --fab: #F472B6;
+    --icon-box-border: transparent;
+    --icon-tint-chanting: rgba(247, 182, 194, 0.40);
+    --icon-tint-scripture: rgba(253, 230, 138, 0.40);
+    --icon-tint-discipline: rgba(254, 205, 211, 0.40);
+    --icon-tint-routine: rgba(191, 219, 254, 0.40);
+    --icon-tint-default: rgba(247, 182, 194, 0.20);
+
+    --card-3d-shadow: 0px 8px 22px rgba(30, 27, 58, 0.08), inset 0px 1px 1px rgba(255, 255, 255, 0.8);
+    --icon-box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04), inset 0px 1px 1px rgba(255, 255, 255, 0.5);
+    --elevated-card-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   }
 
   .dark {
@@ -41,6 +107,72 @@
     --color-muted: var(--bg-muted);
     --color-muted-foreground: var(--text-muted);
     --color-border: var(--border-base);
+
+    --brand-surface: #261F53;
+    --brand-foreground: #FFFFFF;
+    --accent: #F39C34;
+    --surface-elevated: #2D2B55;
+    --border-3d: #3D337A;
+    --surface-selected: #F7D7DD;
+    --border-selected: #D9BDBF;
+    --surface-selected-foreground: #261F53;
+    --surface-selected-chip: rgba(38, 31, 83, 0.10);
+    --surface-selected-badge: rgba(38, 31, 83, 0.15);
+    --surface-selected-subtle: rgba(38, 31, 83, 0.60);
+    --icon-tile: rgba(247, 215, 221, 0.15);
+    --chevron-muted: rgba(255, 255, 255, 0.50);
+    --progress-track: #2E2A50;
+    --device-frame-border: #3A3660;
+    --badge-ring-bg: transparent;
+    --badge-ring-border: rgba(247, 182, 194, 0.80);
+    --badge-icon: #F472B6;
+    --tab-active: #1E1B3A;
+    --tab-active-foreground: #FFF5ED;
+    --border-card-b: #4A4880;
+    --fab: #F472B6;
+    --icon-box-border: #4A4880;
+    --icon-tint-chanting: var(--bg-base);
+    --icon-tint-scripture: var(--bg-base);
+    --icon-tint-discipline: var(--bg-base);
+    --icon-tint-routine: var(--bg-base);
+    --icon-tint-default: var(--bg-base);
+
+    --card-3d-shadow: 0px 8px 22px rgba(0, 0, 0, 0.3), inset 0px 1px 1px rgba(255, 255, 255, 0.1);
+    --icon-box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.2), inset 0px 1px 1px rgba(255, 255, 255, 0.1);
+    --elevated-card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+
+    --color-brand-surface: var(--brand-surface);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-accent: var(--accent);
+    --color-surface-elevated: var(--surface-elevated);
+    --color-border-3d: var(--border-3d);
+    --color-surface-selected: var(--surface-selected);
+    --color-border-selected: var(--border-selected);
+    --color-surface-selected-foreground: var(--surface-selected-foreground);
+    --color-surface-selected-chip: var(--surface-selected-chip);
+    --color-surface-selected-badge: var(--surface-selected-badge);
+    --color-surface-selected-subtle: var(--surface-selected-subtle);
+    --color-icon-tile: var(--icon-tile);
+    --color-chevron-muted: var(--chevron-muted);
+    --color-progress-track: var(--progress-track);
+    --color-device-frame-border: var(--device-frame-border);
+    --color-badge-ring-bg: var(--badge-ring-bg);
+    --color-badge-ring-border: var(--badge-ring-border);
+    --color-badge-icon: var(--badge-icon);
+    --color-tab-active: var(--tab-active);
+    --color-tab-active-foreground: var(--tab-active-foreground);
+    --color-border-card-b: var(--border-card-b);
+    --color-fab: var(--fab);
+    --color-icon-box-border: var(--icon-box-border);
+    --color-icon-tint-chanting: var(--icon-tint-chanting);
+    --color-icon-tint-scripture: var(--icon-tint-scripture);
+    --color-icon-tint-discipline: var(--icon-tint-discipline);
+    --color-icon-tint-routine: var(--icon-tint-routine);
+    --color-icon-tint-default: var(--icon-tint-default);
+
+    --shadow-card-3d: var(--card-3d-shadow);
+    --shadow-icon-box: var(--icon-box-shadow);
+    --shadow-elevated-card: var(--elevated-card-shadow);
   }
 
   body {

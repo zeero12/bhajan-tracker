@@ -49,10 +49,11 @@ export const STRINGS = {
     trackingHint: 'Select one or more',
     trackingOptions: [
       { id: 'maala', label: 'Maala' },
-      { id: 'counter', label: 'Counter entries' },
+      { id: 'counter', label: 'Counter' },
       { id: 'time', label: 'Time' },
-      { id: 'inapp', label: 'In-app Naam Jap' },
+      { id: 'inapp', label: 'In-app Jap' },
     ] as const,
+    enterButton: 'Enter',
     changeAnytime: 'You can change this anytime.',
     cta: 'Begin My Sadhana →',
   },

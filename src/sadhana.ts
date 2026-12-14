@@ -366,3 +366,76 @@ export function loadEntries(): BhaktiEntry[] {
 export function saveEntries(entries: BhaktiEntry[]): void {
   localStorage.setItem(ENTRIES_STORAGE_KEY, JSON.stringify(entries));
 }
+
+/** Return a local YYYY-MM-DD date shifted by daysOffset (for example, -1 for yesterday). */
+export function getRelativeLocalDateString(
+  daysOffset: number,
+  baseDate: Date = new Date()
+): string {
+  const shifted = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate() + daysOffset
+  );
+  return getLocalDateString(shifted);
+}
+
+/** Return the most recently created entry, or null if none exist. */
+export function getLastEntry(entries: BhaktiEntry[]): BhaktiEntry | null {
+  if (entries.length === 0) return null;
+  const sorted = [...entries].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+  return sorted[0] ?? null;
+}
+
+/**
+ * Pick the default logging method:
+ * uses the last logged entry's method, or falls back to the user's target unit.
+ */
+export function getLastUsedMethod(
+  entries: BhaktiEntry[],
+  target: SadhanaTarget | null
+): LogMethod {
+  const last = getLastEntry(entries);
+  if (last) return last.method;
+  if (target?.unit === 'time') return 'time';
+  if (target?.unit === 'naam') return 'counter';
+  return 'maala';
+}
+
+/** Return up to `limit` unique recent values logged for the given method. */
+export function getRecentValuesForMethod(
+  entries: BhaktiEntry[],
+  method: LogMethod,
+  limit: number = 3
+): number[] {
+  const sorted = [...entries]
+    .filter((entry) => entry.method === method && entry.value > 0)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const seen = new Set<number>();
+  const recent: number[] = [];
+  for (const entry of sorted) {
+    if (!seen.has(entry.value)) {
+      seen.add(entry.value);
+      recent.push(entry.value);
+      if (recent.length >= limit) break;
+    }
+  }
+  return recent;
+}
+
+/** Return the most recent approximate naam count entered on a time entry, or null. */
+export function getLastApproxNaam(entries: BhaktiEntry[]): number | null {
+  const sorted = [...entries]
+    .filter(
+      (entry) =>
+        entry.method === 'time' &&
+        typeof entry.approxNaam === 'number' &&
+        entry.approxNaam > 0
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  return sorted[0]?.approxNaam ?? null;
+}

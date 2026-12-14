@@ -1,26 +1,47 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Home, Sliders, Edit3, Minus, Plus, X, Sparkles } from 'lucide-react';
-import { BhaktiEntry, SadhanaTarget, TargetUnit, Theme } from '../types';
+import { Home, Sliders, Edit3, Minus, Plus, X, Sparkles, Calendar } from 'lucide-react';
+import { BhaktiEntry, LogMethod, SadhanaTarget, TargetUnit, Theme } from '../types';
 import {
   formatDuration,
   formatNumber,
+  getLastApproxNaam,
+  getLastEntry,
+  getLastUsedMethod,
+  getLocalDateString,
+  getRecentValuesForMethod,
+  getRelativeLocalDateString,
   lifetimeTotals,
   loadEntries,
   loadTarget,
   maalaToNaam,
+  naamEquivalent,
   naamToMaala,
   progressToday,
+  saveEntries,
   saveTarget,
+  todayBreakdown,
   weekDots,
 } from '../sadhana';
 import { STRINGS } from '../strings';
 
 const BHAKTI_DATA_UPDATED_EVENT = 'bhakti-data-updated';
 
-const UNIT_STEPS: Record<TargetUnit, number> = {
+const TARGET_UNIT_STEPS: Record<TargetUnit, number> = {
   naam: 100,
   maala: 1,
+  time: 5,
+};
+
+const METHOD_STEPS: Record<LogMethod, number> = {
+  maala: 1,
+  counter: 100,
+  time: 5,
+};
+
+const METHOD_STARTERS: Record<LogMethod, number> = {
+  maala: 1,
+  counter: 100,
   time: 5,
 };
 
@@ -87,6 +108,37 @@ const RosaryIcon = ({
   </svg>
 );
 
+function formatMethodValue(method: LogMethod, value: number): string {
+  if (method === 'maala') {
+    const unit =
+      value === 1
+        ? STRINGS.home.unitNames.maalaSingular
+        : STRINGS.home.unitNames.maalaPlural;
+    return `${formatNumber(value)} ${unit}`;
+  }
+  if (method === 'counter') {
+    return `${formatNumber(value)} ${STRINGS.home.unitNames.naam}`;
+  }
+  return formatDuration(value);
+}
+
+function formatEntrySummary(
+  entry: Pick<BhaktiEntry, 'method' | 'value' | 'approxNaam'>
+): string {
+  const base = formatMethodValue(entry.method, entry.value);
+  if (entry.method === 'time' && (entry.approxNaam ?? 0) > 0) {
+    return `${base} (~${formatNumber(entry.approxNaam!)})`;
+  }
+  return base;
+}
+
+function createEntryId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
 export function HomeScreen({ theme: _theme }: { theme: Theme }) {
   const [activeMainTab, setActiveMainTab] = useState<'home' | 'naam_jap'>('home');
   const [showSettings, setShowSettings] = useState(false);
@@ -94,10 +146,30 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
   const [target, setTarget] = useState<SadhanaTarget | null>(() => loadTarget());
   const [entries, setEntries] = useState<BhaktiEntry[]>(() => loadEntries());
 
+  // Edit Target Sheet
   const [showTargetSheet, setShowTargetSheet] = useState(false);
   const [draftUnit, setDraftUnit] = useState<TargetUnit>('naam');
   const [draftValue, setDraftValue] = useState<string>('');
-  const [showStage4Hint, setShowStage4Hint] = useState(false);
+
+  // Log Naam Jap Sheet
+  const [showLogSheet, setShowLogSheet] = useState(false);
+  const [logMethod, setLogMethod] = useState<LogMethod>('maala');
+  const [logValue, setLogValue] = useState<string>('');
+  const [logApproxNaam, setLogApproxNaam] = useState<string>('');
+  const [logDate, setLogDate] = useState<string>(() => getLocalDateString());
+
+  // Edit/Delete Entry Sheet
+  const [editingEntry, setEditingEntry] = useState<BhaktiEntry | null>(null);
+  const [editEntryValue, setEditEntryValue] = useState<string>('');
+  const [editEntryApprox, setEditEntryApprox] = useState<string>('');
+
+  // Quiet Undo Toast
+  const [undoToast, setUndoToast] = useState<{
+    headline: string;
+    progressLine: string | null;
+    previousEntries: BhaktiEntry[];
+  } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const syncFromStorage = useCallback(() => {
     setTarget(loadTarget());
@@ -108,9 +180,90 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
     window.addEventListener(BHAKTI_DATA_UPDATED_EVENT, syncFromStorage);
     return () => {
       window.removeEventListener(BHAKTI_DATA_UPDATED_EVENT, syncFromStorage);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, [syncFromStorage]);
 
+  const progress = progressToday(target, entries);
+  const breakdown = todayBreakdown(entries);
+  const week = weekDots(entries);
+  const lifetime = lifetimeTotals(entries);
+
+  const formatTargetSummaryForState = (
+    targetVal: SadhanaTarget | null,
+    entryList: BhaktiEntry[]
+  ) => {
+    if (!targetVal) return null;
+    const p = progressToday(targetVal, entryList);
+
+    if (targetVal.unit === 'time') {
+      const currentText = formatDuration(p.completedMinutes);
+      const targetText = formatDuration(targetVal.value);
+      let message = STRINGS.home.progressZero(currentText, targetText);
+      if (p.completedMinutes >= targetVal.value) {
+        message = STRINGS.home.progressComplete(currentText, targetText);
+      } else if (p.completedMinutes > 0) {
+        message = STRINGS.home.progressPartialTime(currentText, targetText);
+      }
+      return {
+        bigCurrent: currentText,
+        targetLabel: targetText,
+        message,
+        subLine: null as string | null,
+      };
+    }
+
+    if (targetVal.unit === 'maala') {
+      const approxPrefix = p.hasApproxNaam ? '~' : '';
+      const currentText = `${approxPrefix}${formatNumber(p.completedMaalas)}`;
+      const unitWord =
+        targetVal.value === 1
+          ? STRINGS.home.unitNames.maalaSingular
+          : STRINGS.home.unitNames.maalaPlural;
+      const targetText = `${formatNumber(targetVal.value)} ${unitWord}`;
+
+      let message = STRINGS.home.progressZero(currentText, targetText);
+      if (p.percent >= 100) {
+        message = STRINGS.home.progressComplete(currentText, targetText);
+      } else if (p.completedNaam > 0) {
+        message = STRINGS.home.progressPartialNaam(currentText, targetText);
+      }
+
+      const subLine =
+        p.completedNaam > 0
+          ? `${approxPrefix}${formatNumber(p.completedNaam)} ${STRINGS.home.unitNames.naam}`
+          : null;
+
+      return {
+        bigCurrent: currentText,
+        targetLabel: targetText,
+        message,
+        subLine,
+      };
+    }
+
+    const approxPrefix = p.hasApproxNaam ? '~' : '';
+    const currentText = `${approxPrefix}${formatNumber(p.completedNaam)}`;
+    const targetText = formatNumber(targetVal.value);
+
+    let message = STRINGS.home.progressZero(currentText, targetText);
+    if (p.completedNaam >= targetVal.value) {
+      message = STRINGS.home.progressComplete(currentText, targetText);
+    } else if (p.completedNaam > 0) {
+      message = STRINGS.home.progressPartialNaam(currentText, targetText);
+    }
+
+    return {
+      bigCurrent: currentText,
+      targetLabel: `${targetText} ${STRINGS.home.unitNames.naam}`,
+      message,
+      subLine: null as string | null,
+    };
+  };
+
+  const summary = formatTargetSummaryForState(target, entries);
+
+  // Target Sheet Handlers
   const openTargetSheet = () => {
     if (target) {
       setDraftUnit(target.unit);
@@ -124,7 +277,7 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
 
   const handleSheetStep = (deltaSign: 1 | -1) => {
     const current = parseInt(draftValue, 10) || 0;
-    const next = Math.max(0, current + deltaSign * UNIT_STEPS[draftUnit]);
+    const next = Math.max(0, current + deltaSign * TARGET_UNIT_STEPS[draftUnit]);
     setDraftValue(next === 0 ? '' : String(next));
   };
 
@@ -138,85 +291,6 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
     setShowTargetSheet(false);
     window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
   };
-
-  const handleLogClick = () => {
-    setShowStage4Hint(true);
-    setTimeout(() => setShowStage4Hint(false), 2500);
-  };
-
-  const progress = progressToday(target, entries);
-  const week = weekDots(entries);
-  const lifetime = lifetimeTotals(entries);
-
-  const formatTargetSummary = () => {
-    if (!target) return null;
-
-    if (target.unit === 'time') {
-      const currentText = formatDuration(progress.completedMinutes);
-      const targetText = formatDuration(target.value);
-      let message = STRINGS.home.progressZero(currentText, targetText);
-      if (progress.completedMinutes >= target.value) {
-        message = STRINGS.home.progressComplete(currentText, targetText);
-      } else if (progress.completedMinutes > 0) {
-        message = STRINGS.home.progressPartialTime(currentText, targetText);
-      }
-      return {
-        bigCurrent: currentText,
-        targetLabel: targetText,
-        message,
-        subLine: null as string | null,
-      };
-    }
-
-    if (target.unit === 'maala') {
-      const approxPrefix = progress.hasApproxNaam ? '~' : '';
-      const currentText = `${approxPrefix}${formatNumber(progress.completedMaalas)}`;
-      const unitWord =
-        target.value === 1
-          ? STRINGS.home.unitNames.maalaSingular
-          : STRINGS.home.unitNames.maalaPlural;
-      const targetText = `${formatNumber(target.value)} ${unitWord}`;
-
-      let message = STRINGS.home.progressZero(currentText, targetText);
-      if (progress.percent >= 100) {
-        message = STRINGS.home.progressComplete(currentText, targetText);
-      } else if (progress.completedNaam > 0) {
-        message = STRINGS.home.progressPartialNaam(currentText, targetText);
-      }
-
-      const subLine =
-        progress.completedNaam > 0
-          ? `${approxPrefix}${formatNumber(progress.completedNaam)} ${STRINGS.home.unitNames.naam}`
-          : null;
-
-      return {
-        bigCurrent: currentText,
-        targetLabel: targetText,
-        message,
-        subLine,
-      };
-    }
-
-    const approxPrefix = progress.hasApproxNaam ? '~' : '';
-    const currentText = `${approxPrefix}${formatNumber(progress.completedNaam)}`;
-    const targetText = formatNumber(target.value);
-
-    let message = STRINGS.home.progressZero(currentText, targetText);
-    if (progress.completedNaam >= target.value) {
-      message = STRINGS.home.progressComplete(currentText, targetText);
-    } else if (progress.completedNaam > 0) {
-      message = STRINGS.home.progressPartialNaam(currentText, targetText);
-    }
-
-    return {
-      bigCurrent: currentText,
-      targetLabel: `${targetText} ${STRINGS.home.unitNames.naam}`,
-      message,
-      subLine: null as string | null,
-    };
-  };
-
-  const summary = formatTargetSummary();
 
   const draftNumeric = parseInt(draftValue, 10) || 0;
   const getSheetConversionLine = () => {
@@ -238,8 +312,154 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
     }
     return STRINGS.onboarding3.conversionTime(formatDuration(draftNumeric));
   };
-
   const sheetConversionText = getSheetConversionLine();
+
+  // Log Sheet Handlers
+  const todayStr = getLocalDateString();
+  const yesterdayStr = getRelativeLocalDateString(-1);
+
+  const openLogSheet = () => {
+    const defaultMethod = getLastUsedMethod(entries, target);
+    setLogMethod(defaultMethod);
+    setLogValue('');
+    setLogApproxNaam('');
+    setLogDate(getLocalDateString());
+    setShowLogSheet(true);
+  };
+
+  const handleSelectLogMethod = (nextMethod: LogMethod) => {
+    setLogMethod(nextMethod);
+    setLogValue('');
+    setLogApproxNaam('');
+  };
+
+  const handleLogStep = (deltaSign: 1 | -1) => {
+    const current = parseInt(logValue, 10) || 0;
+    const next = Math.max(0, current + deltaSign * METHOD_STEPS[logMethod]);
+    setLogValue(next === 0 ? '' : String(next));
+  };
+
+  const lastEntry = getLastEntry(entries);
+  const recentForMethod = getRecentValuesForMethod(entries, logMethod, 3);
+  const lastApproxNaam = getLastApproxNaam(entries);
+
+  const handleApplyRepeatLast = () => {
+    if (!lastEntry) return;
+    setLogMethod(lastEntry.method);
+    setLogValue(String(lastEntry.value));
+    setLogApproxNaam(
+      lastEntry.method === 'time' && lastEntry.approxNaam
+        ? String(lastEntry.approxNaam)
+        : ''
+    );
+  };
+
+  const logNumeric = parseInt(logValue, 10) || 0;
+  const approxNumeric = parseInt(logApproxNaam, 10) || 0;
+
+  const handleSaveEntry = () => {
+    if (logNumeric <= 0) return;
+
+    const newEntry: BhaktiEntry = {
+      id: createEntryId(),
+      date: logDate,
+      method: logMethod,
+      value: logNumeric,
+      ...(logMethod === 'time' && approxNumeric > 0
+        ? { approxNaam: approxNumeric }
+        : {}),
+      createdAt: new Date().toISOString(),
+    };
+
+    const previousEntries = entries;
+    const nextEntries = [...entries, newEntry];
+    saveEntries(nextEntries);
+    setEntries(nextEntries);
+    setShowLogSheet(false);
+    window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
+
+    const entryText = formatEntrySummary(newEntry);
+    const dateLabel =
+      logDate === todayStr
+        ? undefined
+        : logDate === yesterdayStr
+          ? STRINGS.logging.yesterday
+          : logDate;
+    const nextSummary = formatTargetSummaryForState(target, nextEntries);
+
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setUndoToast({
+      headline: STRINGS.logging.loggedToast(entryText, dateLabel),
+      progressLine: nextSummary ? nextSummary.message : null,
+      previousEntries,
+    });
+    toastTimerRef.current = setTimeout(() => {
+      setUndoToast(null);
+    }, 5500);
+  };
+
+  const handleUndoLog = () => {
+    if (!undoToast) return;
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    saveEntries(undoToast.previousEntries);
+    setEntries(undoToast.previousEntries);
+    setUndoToast(null);
+    window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
+  };
+
+  // Edit / Delete Entry Handlers
+  const openEditEntry = (entry: BhaktiEntry) => {
+    setEditingEntry(entry);
+    setEditEntryValue(String(entry.value));
+    setEditEntryApprox(
+      entry.method === 'time' && entry.approxNaam ? String(entry.approxNaam) : ''
+    );
+  };
+
+  const handleEditEntryStep = (deltaSign: 1 | -1) => {
+    if (!editingEntry) return;
+    const current = parseInt(editEntryValue, 10) || 0;
+    const next = Math.max(
+      0,
+      current + deltaSign * METHOD_STEPS[editingEntry.method]
+    );
+    setEditEntryValue(next === 0 ? '' : String(next));
+  };
+
+  const editNumeric = parseInt(editEntryValue, 10) || 0;
+  const editApproxNumeric = parseInt(editEntryApprox, 10) || 0;
+
+  const handleSaveEditedEntry = () => {
+    if (!editingEntry || editNumeric <= 0) return;
+
+    const nextEntries = entries.map((item) => {
+      if (item.id !== editingEntry.id) return item;
+      const updated: BhaktiEntry = {
+        ...item,
+        value: editNumeric,
+      };
+      if (item.method === 'time' && editApproxNumeric > 0) {
+        updated.approxNaam = editApproxNumeric;
+      } else {
+        delete updated.approxNaam;
+      }
+      return updated;
+    });
+
+    saveEntries(nextEntries);
+    setEntries(nextEntries);
+    setEditingEntry(null);
+    window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
+  };
+
+  const handleDeleteEditedEntry = () => {
+    if (!editingEntry) return;
+    const nextEntries = entries.filter((item) => item.id !== editingEntry.id);
+    saveEntries(nextEntries);
+    setEntries(nextEntries);
+    setEditingEntry(null);
+    window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
+  };
 
   return (
     <div className="flex flex-col h-full bg-background relative overflow-hidden pb-16">
@@ -375,35 +595,100 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
         <div className="mx-6 mb-4 shrink-0">
           <button
             type="button"
-            onClick={handleLogClick}
+            onClick={openLogSheet}
             className="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-primary text-white font-semibold text-base shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform flex items-center justify-center gap-2.5 cursor-pointer"
           >
             <RosaryIcon size={20} />
             <span>{STRINGS.home.logButton}</span>
           </button>
-
-          <AnimatePresence>
-            {showStage4Hint && (
-              <motion.p
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                className="text-center text-xs text-muted-foreground mt-2"
-              >
-                {STRINGS.home.stage4Hint}
-              </motion.p>
-            )}
-          </AnimatePresence>
         </div>
 
-        {/* 4. Today's Breakdown (Empty State for Stage 3) */}
+        {/* 4. Today's Breakdown */}
         <div className="mx-6 mb-3.5 p-5 rounded-[24px] border border-border border-b-[6px] border-b-border-card-b bg-card shadow-elevated-card shrink-0">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-            {STRINGS.home.breakdownTitle}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {STRINGS.home.breakdownEmpty}
-          </p>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {STRINGS.home.breakdownTitle}
+            </h2>
+            {breakdown.groups.length > 0 && (
+              <span className="text-[11px] text-muted-foreground">
+                {STRINGS.logging.breakdownTapHint}
+              </span>
+            )}
+          </div>
+
+          {breakdown.groups.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {STRINGS.home.breakdownEmpty}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {breakdown.groups.map((group) => {
+                const subtotalText =
+                  group.method === 'counter'
+                    ? `${formatNumber(group.subtotalValue)} ${STRINGS.home.unitNames.naam}`
+                    : group.method === 'maala'
+                      ? `${formatMethodValue('maala', group.subtotalValue)} (${formatNumber(group.subtotalNaam)} ${STRINGS.home.unitNames.naam})`
+                      : `${formatDuration(group.subtotalValue)}${
+                          group.hasApproxNaam
+                            ? ` (~${formatNumber(group.subtotalNaam)} ${STRINGS.home.unitNames.naam})`
+                            : ''
+                        }`;
+
+                return (
+                  <div key={group.method} className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+                      <span>{STRINGS.logging.methods[group.method]}</span>
+                      <span className="text-muted-foreground font-medium">
+                        {STRINGS.logging.breakdownSubtotal}: {subtotalText}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      {group.entries.map((entry) => (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          onClick={() => openEditEntry(entry)}
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-background border border-border/70 flex items-center justify-between gap-3 text-left hover:border-primary/40 transition-colors cursor-pointer"
+                        >
+                          <span className="text-sm font-semibold text-foreground">
+                            {formatEntrySummary(entry)}
+                          </span>
+                          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                            {entry.method === 'maala' && (
+                              <span>
+                                {formatNumber(naamEquivalent(entry))}{' '}
+                                {STRINGS.home.unitNames.naam}
+                              </span>
+                            )}
+                            <Edit3 size={13} />
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="pt-3 border-t border-border flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {STRINGS.logging.breakdownTotal}
+                </span>
+                <span className="text-sm font-bold text-foreground">
+                  {breakdown.hasApproxNaam ? '~' : ''}
+                  {formatNumber(breakdown.totalMaalas)}{' '}
+                  {breakdown.totalMaalas === 1
+                    ? STRINGS.home.unitNames.maalaSingular
+                    : STRINGS.home.unitNames.maalaPlural}{' '}
+                  · {breakdown.hasApproxNaam ? '~' : ''}
+                  {formatNumber(breakdown.totalNaam)} {STRINGS.home.unitNames.naam}
+                  {breakdown.totalMinutes > 0
+                    ? ` · ${formatDuration(breakdown.totalMinutes)}`
+                    : ''}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* 5. This Week (Seven Neutral Mon-Sun Dots) */}
@@ -475,6 +760,36 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
         </div>
       </div>
 
+      {/* Quiet Undo Toast */}
+      <AnimatePresence>
+        {undoToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="absolute bottom-[76px] left-4 right-4 z-40 rounded-2xl bg-foreground text-background px-4 py-3 shadow-xl flex items-center justify-between gap-3"
+          >
+            <div className="flex flex-col min-w-0">
+              <span className="text-xs font-semibold leading-snug">
+                {undoToast.headline}
+              </span>
+              {undoToast.progressLine && (
+                <span className="text-[11px] opacity-80 leading-snug mt-0.5">
+                  {undoToast.progressLine}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleUndoLog}
+              className="min-h-[44px] px-3 rounded-xl bg-background/15 text-background text-xs font-bold shrink-0 cursor-pointer active:scale-95 transition-transform"
+            >
+              {STRINGS.logging.undoButton}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Bottom Navigation: Home | Naam Jap */}
       <div className="absolute bottom-0 left-0 right-0 h-16 border-t border-border/30 bg-background/85 backdrop-blur-md flex z-40">
         <button
@@ -507,6 +822,374 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
           </span>
         </button>
       </div>
+
+      {/* Log Naam Jap Bottom Sheet */}
+      <AnimatePresence>
+        {showLogSheet && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowLogSheet(false)}
+            className="absolute inset-0 z-50 bg-black/50 backdrop-blur-xs flex flex-col justify-end"
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-card rounded-t-[28px] border-t border-border p-6 pb-8 flex flex-col gap-4 max-h-[90%] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-foreground font-serif">
+                  {STRINGS.logging.sheetTitle}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowLogSheet(false)}
+                  aria-label={STRINGS.home.targetSheet.cancelButton}
+                  className="min-w-[44px] min-h-[44px] -mr-2 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* Method Selector: Maala | Counter | Time */}
+              <div className="flex p-1 rounded-2xl bg-background border border-border-3d gap-1">
+                {(['maala', 'counter', 'time'] as LogMethod[]).map((method) => {
+                  const isSelected = logMethod === method;
+                  return (
+                    <button
+                      key={method}
+                      type="button"
+                      onClick={() => handleSelectLogMethod(method)}
+                      className={`flex-1 min-h-[44px] py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-surface-selected text-surface-selected-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {STRINGS.logging.methods[method]}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Repeat Last + Quick Chips */}
+              <div className="flex flex-col gap-2">
+                {lastEntry && (
+                  <button
+                    type="button"
+                    onClick={handleApplyRepeatLast}
+                    className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-border-3d bg-background text-xs font-semibold text-foreground hover:border-primary/50 transition-colors cursor-pointer text-left flex items-center justify-between"
+                  >
+                    <span>
+                      {STRINGS.logging.repeatLast(formatEntrySummary(lastEntry))}
+                    </span>
+                    <span className="text-primary">{STRINGS.logging.methods[lastEntry.method]}</span>
+                  </button>
+                )}
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    {recentForMethod.length > 0
+                      ? STRINGS.logging.quickPicksLabel
+                      : STRINGS.logging.startersLabel}
+                    :
+                  </span>
+                  {(recentForMethod.length > 0
+                    ? recentForMethod
+                    : [METHOD_STARTERS[logMethod]]
+                  ).map((chipVal) => {
+                    const isActive = logNumeric === chipVal;
+                    return (
+                      <button
+                        key={chipVal}
+                        type="button"
+                        onClick={() => setLogValue(String(chipVal))}
+                        className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-surface-selected text-surface-selected-foreground border-border-selected'
+                            : 'bg-background text-foreground border-border-3d'
+                        }`}
+                      >
+                        {formatMethodValue(logMethod, chipVal)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Value Input with Large +/- Steppers */}
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleLogStep(-1)}
+                  aria-label="Decrease log value"
+                  className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-full bg-muted text-foreground flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
+                >
+                  <Minus size={20} />
+                </button>
+
+                <div className="flex-1 min-w-0">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={logValue}
+                    onChange={(e) =>
+                      setLogValue(e.target.value.replace(/[^0-9]/g, ''))
+                    }
+                    placeholder={STRINGS.logging.valuePlaceholder}
+                    aria-label={STRINGS.logging.sheetTitle}
+                    className="w-full text-center text-4xl font-bold text-primary bg-transparent border-b-2 border-primary pb-1.5 outline-none min-h-[48px] placeholder:text-muted-foreground/50"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleLogStep(1)}
+                  aria-label="Increase log value"
+                  className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-full bg-muted text-foreground flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
+                >
+                  <Plus size={20} />
+                </button>
+              </div>
+
+              {logNumeric > 0 && (
+                <p className="text-center text-xs font-medium text-muted-foreground -mt-1">
+                  {logMethod === 'maala' &&
+                    STRINGS.onboarding3.conversionMaala(
+                      formatNumber(logNumeric),
+                      formatNumber(maalaToNaam(logNumeric)),
+                      logNumeric === 1
+                    )}
+                  {logMethod === 'counter' &&
+                    STRINGS.onboarding3.conversionNaam(
+                      formatNumber(logNumeric),
+                      formatNumber(naamToMaala(logNumeric)),
+                      naamToMaala(logNumeric) === 1
+                    )}
+                  {logMethod === 'time' && formatDuration(logNumeric)}
+                </p>
+              )}
+
+              {/* Optional Approximate Naam Count (Time entries only) */}
+              {logMethod === 'time' && (
+                <div className="p-3.5 rounded-2xl bg-background border border-border flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label
+                      htmlFor="approx-naam-input"
+                      className="text-xs font-medium text-muted-foreground"
+                    >
+                      {STRINGS.logging.approxLabel}
+                    </label>
+                    {lastApproxNaam !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setLogApproxNaam(String(lastApproxNaam))}
+                        className="min-h-[44px] px-3 py-1.5 rounded-full bg-card border border-border-3d text-xs font-semibold text-primary cursor-pointer"
+                      >
+                        {STRINGS.logging.useLastApprox(
+                          formatNumber(lastApproxNaam)
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="approx-naam-input"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={logApproxNaam}
+                    onChange={(e) =>
+                      setLogApproxNaam(e.target.value.replace(/[^0-9]/g, ''))
+                    }
+                    placeholder={STRINGS.logging.approxPlaceholder}
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-card border border-border-3d text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary"
+                  />
+                </div>
+              )}
+
+              {/* Date Picker Row (Defaults to Today) */}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Calendar size={14} />
+                  {STRINGS.logging.dateLabel}
+                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setLogDate(todayStr)}
+                    className={`min-h-[44px] px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      logDate === todayStr
+                        ? 'bg-surface-selected text-surface-selected-foreground border-border-selected'
+                        : 'bg-background text-foreground border-border-3d'
+                    }`}
+                  >
+                    {STRINGS.logging.today}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLogDate(yesterdayStr)}
+                    className={`min-h-[44px] px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      logDate === yesterdayStr
+                        ? 'bg-surface-selected text-surface-selected-foreground border-border-selected'
+                        : 'bg-background text-foreground border-border-3d'
+                    }`}
+                  >
+                    {STRINGS.logging.yesterday}
+                  </button>
+                  <input
+                    type="date"
+                    value={logDate}
+                    max={todayStr}
+                    aria-label={STRINGS.logging.pickDate}
+                    onChange={(e) => {
+                      if (e.target.value) setLogDate(e.target.value);
+                    }}
+                    className="min-h-[44px] px-2.5 py-1.5 rounded-full text-xs font-medium bg-background text-foreground border border-border-3d outline-none focus:border-primary"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSaveEntry}
+                disabled={logNumeric <= 0}
+                className={`w-full min-h-[52px] py-3.5 rounded-2xl text-sm font-semibold transition-all flex items-center justify-center ${
+                  logNumeric > 0
+                    ? 'bg-primary text-white active:scale-[0.98] cursor-pointer'
+                    : 'bg-muted text-muted-foreground cursor-not-allowed pointer-events-none'
+                }`}
+              >
+                {STRINGS.logging.saveButton}
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Edit / Delete Entry Bottom Sheet */}
+      <AnimatePresence>
+        {editingEntry && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setEditingEntry(null)}
+            className="absolute inset-0 z-50 bg-black/50 backdrop-blur-xs flex flex-col justify-end"
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-card rounded-t-[28px] border-t border-border p-6 pb-8 flex flex-col gap-4"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-foreground font-serif">
+                    {STRINGS.logging.editTitle}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    {STRINGS.logging.methods[editingEntry.method]} · {editingEntry.date}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingEntry(null)}
+                  aria-label={STRINGS.home.targetSheet.cancelButton}
+                  className="min-w-[44px] min-h-[44px] -mr-2 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleEditEntryStep(-1)}
+                  aria-label="Decrease entry value"
+                  className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-full bg-muted text-foreground flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
+                >
+                  <Minus size={20} />
+                </button>
+
+                <div className="flex-1 min-w-0">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={editEntryValue}
+                    onChange={(e) =>
+                      setEditEntryValue(e.target.value.replace(/[^0-9]/g, ''))
+                    }
+                    aria-label={STRINGS.logging.editTitle}
+                    className="w-full text-center text-4xl font-bold text-primary bg-transparent border-b-2 border-primary pb-1.5 outline-none min-h-[48px]"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleEditEntryStep(1)}
+                  aria-label="Increase entry value"
+                  className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-full bg-muted text-foreground flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
+                >
+                  <Plus size={20} />
+                </button>
+              </div>
+
+              {editingEntry.method === 'time' && (
+                <div className="p-3.5 rounded-2xl bg-background border border-border flex flex-col gap-2">
+                  <label
+                    htmlFor="edit-approx-naam-input"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    {STRINGS.logging.approxLabel}
+                  </label>
+                  <input
+                    id="edit-approx-naam-input"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={editEntryApprox}
+                    onChange={(e) =>
+                      setEditEntryApprox(e.target.value.replace(/[^0-9]/g, ''))
+                    }
+                    placeholder={STRINGS.logging.approxPlaceholder}
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-card border border-border-3d text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={handleSaveEditedEntry}
+                  disabled={editNumeric <= 0}
+                  className={`w-full min-h-[52px] py-3.5 rounded-2xl text-sm font-semibold transition-all flex items-center justify-center ${
+                    editNumeric > 0
+                      ? 'bg-primary text-white active:scale-[0.98] cursor-pointer'
+                      : 'bg-muted text-muted-foreground cursor-not-allowed pointer-events-none'
+                  }`}
+                >
+                  {STRINGS.logging.saveChangesButton}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteEditedEntry}
+                  className="w-full min-h-[48px] py-3 rounded-2xl text-sm font-semibold bg-background border border-border text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                >
+                  {STRINGS.logging.deleteButton}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Edit Target Bottom Sheet */}
       <AnimatePresence>

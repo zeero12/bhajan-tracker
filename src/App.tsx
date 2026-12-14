@@ -16,7 +16,13 @@ type Tab = 'splash' | 'auth' | 'language' | 'onboarding1' | 'onboarding2' | 'onb
 export default function App() {
   const [currentStep, setCurrentStep] = useState<AppStep>('home');
   const [theme, setTheme] = useState<Theme>('dark');
-  const [practiceLevel, setPracticeLevel] = useState<PracticeLevel>('new');
+  const [practiceLevel, setPracticeLevel] = useState<PracticeLevel>(() => {
+    const saved = localStorage.getItem('bhakti_naam_jap_level');
+    if (saved === 'regular' || saved === 'sometimes' || saved === 'new') {
+      return saved;
+    }
+    return 'new';
+  });
   const [activeTab, setActiveTab] = useState<Tab>('splash');
 
   useEffect(() => {
@@ -100,10 +106,10 @@ export default function App() {
         {activeTab === 'onboarding1' && (
           <>
             <ScreenFrame theme="light" title="OS1">
-              <Onboarding1 theme="light" onNext={() => {}} language="en" />
+              <Onboarding1 theme="light" onNext={() => setActiveTab('onboarding2')} language="en" />
             </ScreenFrame>
             <ScreenFrame theme="dark" title="OS1">
-              <Onboarding1 theme="dark" onNext={() => {}} language="en" />
+              <Onboarding1 theme="dark" onNext={() => setActiveTab('onboarding2')} language="en" />
             </ScreenFrame>
           </>
         )}
@@ -111,10 +117,24 @@ export default function App() {
         {activeTab === 'onboarding2' && (
           <>
             <ScreenFrame theme="light" title="OS2">
-              <Onboarding2 theme="light" onNext={(level) => {}} language="en" />
+              <Onboarding2
+                theme="light"
+                onNext={(level) => {
+                  setPracticeLevel(level as PracticeLevel);
+                  setActiveTab('onboarding3');
+                }}
+                language="en"
+              />
             </ScreenFrame>
             <ScreenFrame theme="dark" title="OS2">
-              <Onboarding2 theme="dark" onNext={(level) => {}} language="en" />
+              <Onboarding2
+                theme="dark"
+                onNext={(level) => {
+                  setPracticeLevel(level as PracticeLevel);
+                  setActiveTab('onboarding3');
+                }}
+                language="en"
+              />
             </ScreenFrame>
           </>
         )}
@@ -122,10 +142,20 @@ export default function App() {
         {activeTab === 'onboarding3' && (
           <>
             <ScreenFrame theme="light" title="OS3">
-              <Onboarding3 theme="light" onNext={() => {}} practiceLevel="regular" language="en" />
+              <Onboarding3
+                theme="light"
+                onNext={() => setActiveTab('home')}
+                practiceLevel={practiceLevel}
+                language="en"
+              />
             </ScreenFrame>
             <ScreenFrame theme="dark" title="OS3">
-              <Onboarding3 theme="dark" onNext={() => {}} practiceLevel="regular" language="en" />
+              <Onboarding3
+                theme="dark"
+                onNext={() => setActiveTab('home')}
+                practiceLevel={practiceLevel}
+                language="en"
+              />
             </ScreenFrame>
           </>
         )}

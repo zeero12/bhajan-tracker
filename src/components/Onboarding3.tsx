@@ -1,7 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { PenLine, Smartphone, Circle, Hash, Timer, CheckCircle, Plus, Minus, ChevronUp, ChevronDown } from 'lucide-react';
-import { Theme } from '../types';
+import { motion } from 'motion/react';
+import { Check, Minus, Plus } from 'lucide-react';
+import { LogMethod, TargetUnit, Theme } from '../types';
+import {
+  formatDuration,
+  formatNumber,
+  maalaToNaam,
+  naamToMaala,
+  saveTarget,
+} from '../sadhana';
+import { STRINGS } from '../strings';
 
 interface Onboarding3Props {
   theme: Theme;
@@ -10,445 +18,334 @@ interface Onboarding3Props {
   language: 'en' | 'hi';
 }
 
-type PracticeSource = 'manual' | 'inapp' | null;
-type ManualMethod = 'maala' | 'counter' | 'timer' | 'done' | null;
+type PracticeOptionId = LogMethod | 'inapp';
 
-export function Onboarding3({ theme, onNext, practiceLevel, language }: Onboarding3Props) {
-  const [practiceSource, setPracticeSource] = useState<PracticeSource>(null);
-  const [manualMethod, setManualMethod] = useState<ManualMethod>(null);
-  const [targetValue, setTargetValue] = useState<number>(0);
-  
-  // Timer specific
-  const [hours, setHours] = useState(0);
-  const [minutes, setMinutes] = useState(0);
+const UNIT_STEPS: Record<TargetUnit, number> = {
+  naam: 100,
+  maala: 1,
+  time: 5,
+};
 
-  // Direct editing of targetValue
-  const [isEditingTarget, setIsEditingTarget] = useState(false);
-  const [editTargetString, setEditTargetString] = useState('');
+const SUGGESTIONS_BY_LEVEL: Record<
+  'regular' | 'sometimes' | 'new',
+  Record<TargetUnit, number> | null
+> = {
+  new: { maala: 1, naam: 100, time: 5 },
+  sometimes: { maala: 2, naam: 200, time: 10 },
+  regular: null,
+};
 
-  const getCardClass = (isSelected: boolean) => {
-    const base =
-      'w-full p-[22px] rounded-[24px] border-b-[6px] shadow-card-3d flex items-center gap-4 cursor-pointer transition-all duration-[250ms] ease-in-out active:translate-y-[4px] active:border-b-[2px] active:scale-[0.985] relative';
-    return isSelected
-      ? `${base} bg-surface-selected border-border-selected`
-      : `${base} bg-card border-border-3d active:border-accent`;
-  };
+export function Onboarding3({
+  theme,
+  onNext,
+  practiceLevel,
+  language,
+}: Onboarding3Props) {
+  const [unit, setUnit] = useState<TargetUnit>('naam');
+  const [inputValue, setInputValue] = useState<string>(() => {
+    const defaults = SUGGESTIONS_BY_LEVEL[practiceLevel];
+    return defaults ? String(defaults.naam) : '';
+  });
+  const [hasEditedValue, setHasEditedValue] = useState(false);
+  const [selectedMethods, setSelectedMethods] = useState<PracticeOptionId[]>([]);
 
-  const getIconContainerClass = (isSelected: boolean) =>
-    `w-11 h-11 rounded-xl flex items-center justify-center transition-colors duration-[250ms] ${
-      isSelected
-        ? 'bg-surface-selected-chip text-surface-selected-foreground'
-        : 'bg-muted text-muted-foreground'
-    }`;
-
-  const getTitleClass = (isSelected: boolean) =>
-    `text-sm font-semibold transition-colors duration-[250ms] ${
-      isSelected ? 'text-surface-selected-foreground' : 'text-foreground'
-    }`;
-
-  const getSubtitleClass = (isSelected: boolean) =>
-    `text-xs transition-colors duration-[250ms] mt-0.5 ${
-      isSelected ? 'text-surface-selected-foreground/80' : 'text-muted-foreground'
-    }`;
-
-  // Set default target based on selection
+  // Keep suggestion behavior aligned when OS2 level changes
   useEffect(() => {
-    let newTarget = 0;
-    if (practiceSource === 'inapp') {
-      if (practiceLevel === 'regular') newTarget = 1000;
-      else if (practiceLevel === 'sometimes') newTarget = 300;
-      else newTarget = 108;
-      setTargetValue(newTarget);
-    } else if (practiceSource === 'manual' && manualMethod) {
-      if (manualMethod === 'maala') {
-        if (practiceLevel === 'regular') newTarget = 5;
-        else if (practiceLevel === 'sometimes') newTarget = 3;
-        else newTarget = 1;
-      } else if (manualMethod === 'counter') {
-        if (practiceLevel === 'regular') newTarget = 1000;
-        else if (practiceLevel === 'sometimes') newTarget = 300;
-        else newTarget = 108;
-      } else if (manualMethod === 'timer') {
-        if (practiceLevel === 'regular') newTarget = 45;
-        else if (practiceLevel === 'sometimes') newTarget = 20;
-        else newTarget = 10;
-        setHours(Math.floor(newTarget / 60));
-        setMinutes(newTarget % 60);
-      }
-      setTargetValue(newTarget);
-    }
-  }, [practiceSource, manualMethod, practiceLevel]);
-  
-  const getStep = () => {
-    if (practiceSource === 'inapp') return 108;
-    if (manualMethod === 'maala') return 1;
-    if (manualMethod === 'counter') return 108;
-    return 1;
-  };
+    const defaults = SUGGESTIONS_BY_LEVEL[practiceLevel];
+    setHasEditedValue(false);
+    setInputValue(defaults ? String(defaults[unit]) : '');
+  }, [practiceLevel]);
 
-  const handleIncrement = () => {
-    const step = getStep();
-    setTargetValue(prev => prev + step);
-  };
+  const numericValue = parseInt(inputValue, 10) || 0;
+  const currentSuggestion = SUGGESTIONS_BY_LEVEL[practiceLevel]?.[unit] ?? null;
 
-  const handleDecrement = () => {
-    const step = getStep();
-    setTargetValue(prev => Math.max(prev - step, 1));
-  };
-
-  const startEditingTarget = () => {
-    setIsEditingTarget(true);
-    setEditTargetString(targetValue.toString());
-  };
-
-  const handleTargetInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/[^0-9]/g, '');
-    setEditTargetString(val);
-  };
-
-  const saveTargetValue = () => {
-    const parsed = parseInt(editTargetString, 10);
-    
-    if (!isNaN(parsed) && parsed > 0) {
-      setTargetValue(parsed);
-    }
-    setIsEditingTarget(false);
-  };
-
-  const handleTargetInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      saveTargetValue();
-    } else if (e.key === 'Escape') {
-      setIsEditingTarget(false);
+  const handleSelectUnit = (nextUnit: TargetUnit) => {
+    setUnit(nextUnit);
+    const defaults = SUGGESTIONS_BY_LEVEL[practiceLevel];
+    if (!hasEditedValue) {
+      setInputValue(defaults ? String(defaults[nextUnit]) : '');
     }
   };
-  
+
+  const handleStep = (deltaSign: 1 | -1) => {
+    const step = UNIT_STEPS[unit];
+    const nextValue = Math.max(0, numericValue + deltaSign * step);
+    setHasEditedValue(true);
+    setInputValue(nextValue === 0 ? '' : String(nextValue));
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digitsOnly = e.target.value.replace(/[^0-9]/g, '');
+    setHasEditedValue(true);
+    setInputValue(digitsOnly);
+  };
+
+  const handleApplySuggestion = () => {
+    if (currentSuggestion === null) return;
+    setHasEditedValue(false);
+    setInputValue(String(currentSuggestion));
+  };
+
+  const toggleMethod = (methodId: PracticeOptionId) => {
+    setSelectedMethods((prev) =>
+      prev.includes(methodId)
+        ? prev.filter((item) => item !== methodId)
+        : [...prev, methodId]
+    );
+  };
+
   const handleContinue = () => {
-    let finalTargetValue = targetValue;
-    if (practiceSource === 'manual' && manualMethod === 'timer') {
-      finalTargetValue = hours * 60 + minutes;
-    }
-    
-    let goalUnit = 'count';
-    if (practiceSource === 'manual') {
-      if (manualMethod === 'maala') goalUnit = 'maalas';
-      else if (manualMethod === 'timer') goalUnit = 'minutes';
-      else if (manualMethod === 'done') goalUnit = 'done';
-    }
+    if (numericValue <= 0) return;
 
-    localStorage.setItem('bhakti_onboarding_practice', JSON.stringify({
-      practiceName: "Naam Jap",
-      trackingMode: practiceSource,
-      goalType: practiceSource === 'inapp' ? 'inapp' : manualMethod,
-      goalValue: finalTargetValue,
-      goalUnit: goalUnit
-    }));
-    
-    localStorage.setItem('bhakti_namjap_tracking_mode', practiceSource || '');
-    if (practiceSource === 'inapp') {
-      localStorage.setItem('bhakti_namjap_target', finalTargetValue.toString());
-    }
+    saveTarget({ unit, value: numericValue });
     localStorage.setItem('bhakti_onboarding_complete', 'true');
-    
+    localStorage.setItem(
+      'bhakti_onboarding_practice',
+      JSON.stringify({
+        practiceName: 'Naam Jap',
+        methods: selectedMethods,
+      })
+    );
+
     onNext();
   };
 
-  const isEnabled = practiceSource === 'inapp' || (practiceSource === 'manual' && manualMethod !== null);
+  const getConversionLine = () => {
+    if (numericValue <= 0) return null;
 
-  const getTargetCardClass = () =>
-    'mx-6 mb-6 p-[22px] rounded-[24px] border-b-[6px] border-border-3d bg-card shadow-card-3d';
-
-  const renderTargetSetter = () => {
-    if (practiceSource === 'manual' && manualMethod === 'done') {
-      return (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className={`${getTargetCardClass()} flex flex-col items-center gap-2`}
-        >
-          <CheckCircle size={32} className="text-primary" />
-          <p className="text-sm text-muted-foreground text-center">
-            {"You'll mark Naam Jap complete each day. Simple and consistent."}
-          </p>
-        </motion.div>
-      );
-    }
-    
-    if (practiceSource === 'manual' && manualMethod === 'timer') {
-      return (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className={getTargetCardClass()}
-        >
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4 text-center">
-            YOUR DAILY TARGET
-          </h3>
-          <div className="flex items-center justify-center gap-3">
-            <div className="flex flex-col items-center gap-1">
-              <button 
-                onClick={() => setHours(prev => Math.min(prev + 1, 23))}
-                className="p-1 active:scale-95 text-muted-foreground"
-              >
-                <ChevronUp size={24} />
-              </button>
-              <div className="w-16 text-center text-4xl font-bold text-primary bg-muted rounded-xl py-3">
-                {hours.toString().padStart(2, '0')}
-              </div>
-              <button 
-                onClick={() => setHours(prev => Math.max(prev - 1, 0))}
-                className="p-1 active:scale-95 text-muted-foreground"
-              >
-                <ChevronDown size={24} />
-              </button>
-            </div>
-            <div className="text-3xl font-bold text-muted-foreground">:</div>
-            <div className="flex flex-col items-center gap-1">
-              <button 
-                onClick={() => setMinutes(prev => (prev + 5 >= 60 ? 0 : prev + 5))}
-                className="p-1 active:scale-95 text-muted-foreground"
-              >
-                <ChevronUp size={24} />
-              </button>
-              <div className="w-16 text-center text-4xl font-bold text-primary bg-muted rounded-xl py-3">
-                {minutes.toString().padStart(2, '0')}
-              </div>
-              <button 
-                onClick={() => setMinutes(prev => (prev - 5 < 0 ? 55 : prev - 5))}
-                className="p-1 active:scale-95 text-muted-foreground"
-              >
-                <ChevronDown size={24} />
-              </button>
-            </div>
-          </div>
-          <p className="text-center mt-3 text-sm font-medium text-foreground">
-            Minutes per day
-          </p>
-          <p className="text-xs text-muted-foreground text-center mt-1">
-            Based on your practice level — adjust freely
-          </p>
-        </motion.div>
+    if (unit === 'maala') {
+      const naamCount = maalaToNaam(numericValue);
+      return STRINGS.onboarding3.conversionMaala(
+        formatNumber(numericValue),
+        formatNumber(naamCount),
+        numericValue === 1
       );
     }
 
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className={getTargetCardClass()}
-      >
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4 text-center">
-          YOUR DAILY TARGET
-        </h3>
-        <div className="flex items-center justify-center gap-6">
-          <button 
-            onClick={handleDecrement}
-            className="w-11 h-11 rounded-full bg-muted text-foreground flex items-center justify-center active:scale-95 transition-transform duration-100"
-          >
-            <Minus size={20} />
-          </button>
-          
-          {isEditingTarget ? (
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoFocus
-              value={editTargetString}
-              onChange={handleTargetInputChange}
-              onBlur={saveTargetValue}
-              onKeyDown={handleTargetInputKeyDown}
-              className="w-24 text-center text-4xl font-bold text-primary bg-transparent border-b-2 border-primary pb-1 outline-none focus:ring-0 focus:border-primary"
-            />
-          ) : (
-            <div 
-              onClick={startEditingTarget}
-              className="min-w-[80px] text-center text-4xl font-bold text-primary border-b-2 border-primary pb-1 cursor-pointer hover:opacity-80 transition-opacity"
-              title="Click to edit directly"
-            >
-              {targetValue}
-            </div>
-          )}
+    if (unit === 'naam') {
+      const maalaCount = naamToMaala(numericValue);
+      return STRINGS.onboarding3.conversionNaam(
+        formatNumber(numericValue),
+        formatNumber(maalaCount),
+        maalaCount === 1
+      );
+    }
 
-          <button 
-            onClick={handleIncrement}
-            className="w-11 h-11 rounded-full bg-muted text-foreground flex items-center justify-center active:scale-95 transition-transform duration-100"
-          >
-            <Plus size={20} />
-          </button>
-        </div>
-        <p className="text-center mt-3 text-sm font-medium text-foreground">
-          {manualMethod === 'maala' ? 'Malas per day' : 'Naam per day'}
-        </p>
-        <p className="text-xs text-muted-foreground text-center mt-1">
-          Based on your practice level — adjust freely
-        </p>
-      </motion.div>
+    return STRINGS.onboarding3.conversionTime(formatDuration(numericValue));
+  };
+
+  const getUnitPerDayLabel = () => {
+    if (unit === 'naam') return STRINGS.onboarding3.unitPerDay.naam;
+    if (unit === 'time') return STRINGS.onboarding3.unitPerDay.time;
+    return numericValue === 1
+      ? STRINGS.onboarding3.unitPerDay.maalaSingular
+      : STRINGS.onboarding3.unitPerDay.maalaPlural;
+  };
+
+  const getSuggestionChipText = () => {
+    if (currentSuggestion === null) return null;
+    if (unit === 'naam') {
+      return STRINGS.onboarding3.suggestionLabel.naam(
+        formatNumber(currentSuggestion)
+      );
+    }
+    if (unit === 'maala') {
+      return STRINGS.onboarding3.suggestionLabel.maala(
+        formatNumber(currentSuggestion),
+        currentSuggestion === 1
+      );
+    }
+    return STRINGS.onboarding3.suggestionLabel.time(
+      formatDuration(currentSuggestion)
     );
   };
+
+  const conversionText = getConversionLine();
+  const suggestionChipText = getSuggestionChipText();
+  const isEnabled = numericValue > 0;
 
   return (
     <div className="h-full flex flex-col bg-background overflow-y-auto">
       <div className="px-6 pt-4 pb-2 flex items-center justify-between shrink-0">
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-          STEP 3 OF 3
+          {STRINGS.onboarding3.stepLabel}
         </span>
         <div />
       </div>
 
       <div className="mx-6 mb-6 h-1.5 w-full max-w-[calc(100%-3rem)] rounded-full overflow-hidden shrink-0 bg-progress-track">
-        <div className="h-full rounded-full transition-all duration-500 bg-surface-selected" style={{ width: '100%' }} />
+        <div
+          className="h-full rounded-full transition-all duration-500 bg-surface-selected"
+          style={{ width: '100%' }}
+        />
       </div>
 
-      <div className="px-6 pt-2 mb-6 shrink-0">
-        <h1 className="text-xl font-semibold text-foreground">
-          How will you practice Naam Jap?
+      <div className="px-6 mb-5 shrink-0">
+        <h1 className="text-2xl font-semibold text-foreground font-serif leading-tight">
+          {STRINGS.onboarding3.title}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Choose how you'd like to track your daily chanting practice
+        <p className="text-sm text-muted-foreground mt-1.5">
+          {STRINGS.onboarding3.subtitle}
         </p>
       </div>
 
-      <div className="px-6 mb-4 flex flex-col gap-3 shrink-0">
-        <div
-          onClick={() => {
-            setPracticeSource('manual');
-            if (manualMethod === null) setManualMethod('maala');
-            setIsEditingTarget(false);
-          }}
-          className={getCardClass(practiceSource === 'manual')}
-        >
-          <div className={getIconContainerClass(practiceSource === 'manual')}>
-            <PenLine size={20} />
-          </div>
-          <div className="flex flex-col flex-1 pr-2">
-            <span className={getTitleClass(practiceSource === 'manual')}>Track Manually</span>
-            <span className={getSubtitleClass(practiceSource === 'manual')}>
-              Log maala, count, or time after each chanting session
-            </span>
-          </div>
-        </div>
-
-        <div
-          onClick={() => {
-            setPracticeSource('inapp');
-            setIsEditingTarget(false);
-          }}
-          className={getCardClass(practiceSource === 'inapp')}
-        >
-          <div className={getIconContainerClass(practiceSource === 'inapp')}>
-            <Smartphone size={20} />
-          </div>
-          <div className="flex flex-col flex-1 pr-2">
-            <span className={getTitleClass(practiceSource === 'inapp')}>Use In-App Naam Jap</span>
-            <span className={getSubtitleClass(practiceSource === 'inapp')}>
-              Chant using the built-in counter — tracked automatically
-            </span>
-          </div>
-          <div className={`absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide transition-colors duration-[250ms] ${
-            practiceSource === 'inapp'
-              ? 'bg-surface-selected-badge text-surface-selected-foreground'
-              : 'bg-primary/20 text-primary'
-          }`}>
-            AUTO-TRACKED
-          </div>
+      {/* Unit Selector */}
+      <div className="px-6 mb-4 shrink-0">
+        <div className="flex p-1 rounded-2xl bg-card border border-border-3d gap-1">
+          {(['naam', 'maala', 'time'] as TargetUnit[]).map((u) => {
+            const isSelected = unit === u;
+            return (
+              <button
+                key={u}
+                type="button"
+                onClick={() => handleSelectUnit(u)}
+                className={`flex-1 min-h-[44px] py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                  isSelected
+                    ? 'bg-surface-selected text-surface-selected-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {STRINGS.onboarding3.units[u]}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        {practiceSource === 'manual' && (
-          <motion.div
-            key="manual-methods"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
-            className="px-6 mb-4 shrink-0"
+      {/* Target Value Card */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="mx-6 mb-4 p-5 rounded-[24px] border-b-[6px] border-border-3d bg-card shadow-card-3d shrink-0"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => handleStep(-1)}
+            aria-label="Decrease target"
+            className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-full bg-muted text-foreground flex items-center justify-center active:scale-95 transition-transform duration-100 cursor-pointer shrink-0"
           >
-            <h3 className="text-sm font-semibold text-foreground mb-3">
-              How will you count your Naam Jap?
-            </h3>
-            <div className="flex flex-col gap-3">
-              {[
-                { id: 'maala', icon: Circle, title: 'By Maala', sub: 'Count rounds of 108 chants' },
-                { id: 'counter', icon: Hash, title: 'By Counter', sub: 'Count individual naam chants' },
-                { id: 'timer', icon: Timer, title: 'By Timer', sub: 'Track time spent chanting' },
-                { id: 'done', icon: CheckCircle, title: 'Just Mark Done', sub: 'Simply mark complete each day' }
-              ].map((m) => {
-                const isSelected = manualMethod === m.id;
-                return (
-                  <div
-                    key={m.id}
-                    onClick={() => {
-                      setManualMethod(m.id as ManualMethod);
-                      setIsEditingTarget(false);
-                    }}
-                    className={getCardClass(isSelected)}
-                  >
-                    <div className={getIconContainerClass(isSelected)}>
-                      <m.icon size={20} />
-                    </div>
-                    <div className="flex flex-col flex-1 pr-2">
-                      <span className={getTitleClass(isSelected)}>{m.title}</span>
-                      <span className={getSubtitleClass(isSelected)}>{m.sub}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
+            <Minus size={20} />
+          </button>
+
+          <div className="flex-1 min-w-0">
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={inputValue}
+              onChange={handleInputChange}
+              placeholder={STRINGS.onboarding3.inputPlaceholder}
+              aria-label={STRINGS.onboarding3.title}
+              className={`w-full text-center bg-transparent border-b-2 border-primary pb-1.5 outline-none min-h-[48px] transition-colors ${
+                inputValue
+                  ? 'text-4xl font-bold text-primary'
+                  : 'text-xs font-medium text-foreground placeholder:text-muted-foreground'
+              }`}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleStep(1)}
+            aria-label="Increase target"
+            className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-full bg-muted text-foreground flex items-center justify-center active:scale-95 transition-transform duration-100 cursor-pointer shrink-0"
+          >
+            <Plus size={20} />
+          </button>
+        </div>
+
+        <p className="text-center mt-2.5 text-sm font-medium text-foreground">
+          {getUnitPerDayLabel()}
+        </p>
+
+        {conversionText && (
+          <p className="text-center mt-1 text-xs font-medium text-muted-foreground">
+            {conversionText}
+          </p>
         )}
 
-        {practiceSource === 'inapp' && (
-          <motion.div
-            key="inapp-note"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
-            className="mx-6 mb-4 p-4 rounded-2xl bg-primary/5 border border-primary/20 flex items-start gap-3 shrink-0"
-          >
-            <Smartphone size={16} className="text-primary shrink-0 mt-0.5" />
-            <div className="flex flex-col">
-              <span className="text-sm font-medium text-foreground">
-                Your target will be tracked automatically inside the app.
-              </span>
-              <span className="text-xs text-muted-foreground mt-1">
-                No manual logging needed — just open Naam Jap and start chanting.
-              </span>
-            </div>
-          </motion.div>
+        {suggestionChipText && (
+          <div className="mt-3.5 flex items-center justify-center gap-2 flex-wrap">
+            <span className="text-xs text-muted-foreground">
+              {STRINGS.onboarding3.suggestionPrefix}
+            </span>
+            <button
+              type="button"
+              onClick={handleApplySuggestion}
+              className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                numericValue === currentSuggestion
+                  ? 'bg-surface-selected text-surface-selected-foreground border-border-selected'
+                  : 'bg-background text-foreground border-border-3d'
+              }`}
+            >
+              {suggestionChipText}
+            </button>
+          </div>
         )}
-      </AnimatePresence>
+      </motion.div>
 
-      <AnimatePresence mode="wait">
-        {(practiceSource === 'inapp' || (practiceSource === 'manual' && manualMethod !== null)) && (
-          <motion.div
-            key="target-setter"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="shrink-0"
-          >
-            {renderTargetSetter()}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Optional Multi-Select Checkboxes */}
+      <div className="px-6 mb-4 shrink-0">
+        <div className="flex items-baseline justify-between mb-2">
+          <span className="text-xs font-semibold text-foreground">
+            {STRINGS.onboarding3.trackingTitle}
+          </span>
+          <span className="text-[11px] text-muted-foreground">
+            {STRINGS.onboarding3.trackingHint}
+          </span>
+        </div>
 
-      <div className="mt-auto mx-6 mb-8 shrink-0 pb-4">
+        <div className="grid grid-cols-2 gap-2.5">
+          {STRINGS.onboarding3.trackingOptions.map((option) => {
+            const isChecked = selectedMethods.includes(option.id);
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => toggleMethod(option.id)}
+                aria-pressed={isChecked}
+                className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border-b-[4px] flex items-center gap-2.5 text-left transition-all duration-150 cursor-pointer active:translate-y-[2px] ${
+                  isChecked
+                    ? 'bg-surface-selected border-border-selected text-surface-selected-foreground'
+                    : 'bg-card border-border-3d text-foreground'
+                }`}
+              >
+                <span
+                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                    isChecked
+                      ? 'bg-surface-selected-foreground border-surface-selected-foreground text-surface-selected'
+                      : 'border-border bg-background text-transparent'
+                  }`}
+                >
+                  <Check size={13} strokeWidth={3} />
+                </span>
+                <span className="text-xs font-semibold leading-tight">
+                  {option.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <p className="px-6 text-center text-xs text-muted-foreground mb-4 shrink-0">
+        {STRINGS.onboarding3.changeAnytime}
+      </p>
+
+      <div className="mt-auto mx-6 mb-8 shrink-0 pb-2">
         <button
+          type="button"
           onClick={handleContinue}
           disabled={!isEnabled}
           className={`w-full py-4 rounded-2xl font-semibold text-[15px] min-h-[56px] transition-all duration-200 flex items-center justify-center ${
             !isEnabled
-              ? 'bg-primary/30 text-white/60 cursor-not-allowed pointer-events-none'
-              : 'bg-primary text-white active:scale-[0.98] shadow-lg shadow-primary/20'
+              ? 'bg-muted text-muted-foreground cursor-not-allowed pointer-events-none'
+              : 'bg-primary text-white active:scale-[0.98] shadow-lg shadow-primary/20 cursor-pointer'
           }`}
         >
-          Begin My Sadhana →
+          {STRINGS.onboarding3.cta}
         </button>
       </div>
     </div>

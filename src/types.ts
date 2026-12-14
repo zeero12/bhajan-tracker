@@ -32,3 +32,25 @@ export interface SadhanaEntry {
   count: number;
   duration?: number;
 }
+
+export type TargetUnit = 'naam' | 'maala' | 'time';
+
+export interface SadhanaTarget {
+  unit: TargetUnit;
+  /** Daily target value (stored in minutes when unit is 'time'). */
+  value: number;
+}
+
+export type LogMethod = 'maala' | 'counter' | 'time';
+
+export interface BhaktiEntry {
+  id: string;
+  /** Local calendar date (YYYY-MM-DD), rolling over at local midnight. */
+  date: string;
+  method: LogMethod;
+  /** Maalas, counter clicks, or minutes depending on method. */
+  value: number;
+  /** Optional approximate naam count for time entries only. */
+  approxNaam?: number;
+  createdAt: string;
+}

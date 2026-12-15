@@ -131,4 +131,20 @@ export const STRINGS = {
     breakdownTotal: 'Total today',
     breakdownTapHint: 'Tap an entry to edit or remove',
   },
+  yearHeatmap: {
+    title: 'Yearly Activity',
+    prevYearAria: 'Previous year',
+    nextYearAria: 'Next year',
+    weekdays: ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const,
+    levels: {
+      0: 'No activity',
+      1: 'Some',
+      2: 'Target met',
+      3: 'Beyond target',
+    } as const,
+    upcomingLabel: 'Upcoming',
+    preEntryLabel: 'Before first log',
+    noTargetSet: 'No target set',
+    targetLabel: 'Target',
+  },
 } as const;

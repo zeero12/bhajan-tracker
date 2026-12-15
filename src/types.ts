@@ -54,3 +54,11 @@ export interface BhaktiEntry {
   approxNaam?: number;
   createdAt: string;
 }
+
+export interface TargetHistoryItem {
+  /** Local YYYY-MM-DD date when this target took effect. */
+  startDate: string;
+  target: SadhanaTarget;
+}
+
+export type HeatmapLevel = 0 | 1 | 2 | 3;

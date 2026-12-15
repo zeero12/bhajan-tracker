@@ -1,7 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Home, Sliders, Edit3, Minus, Plus, X, Sparkles, Calendar } from 'lucide-react';
-import { BhaktiEntry, LogMethod, SadhanaTarget, TargetUnit, Theme } from '../types';
+import {
+  BhaktiEntry,
+  LogMethod,
+  SadhanaTarget,
+  TargetHistoryItem,
+  TargetUnit,
+  Theme,
+} from '../types';
 import {
   formatDuration,
   formatNumber,
@@ -14,6 +21,7 @@ import {
   lifetimeTotals,
   loadEntries,
   loadTarget,
+  loadTargetHistory,
   maalaToNaam,
   naamEquivalent,
   naamToMaala,
@@ -24,6 +32,7 @@ import {
   weekDots,
 } from '../sadhana';
 import { STRINGS } from '../strings';
+import { YearlyGrid } from './YearGrid';
 
 const BHAKTI_DATA_UPDATED_EVENT = 'bhakti-data-updated';
 
@@ -144,6 +153,9 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
   const [showSettings, setShowSettings] = useState(false);
 
   const [target, setTarget] = useState<SadhanaTarget | null>(() => loadTarget());
+  const [targetHistory, setTargetHistory] = useState<TargetHistoryItem[]>(() =>
+    loadTargetHistory()
+  );
   const [entries, setEntries] = useState<BhaktiEntry[]>(() => loadEntries());
 
   // Edit Target Sheet
@@ -173,6 +185,7 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
 
   const syncFromStorage = useCallback(() => {
     setTarget(loadTarget());
+    setTargetHistory(loadTargetHistory());
     setEntries(loadEntries());
   }, []);
 
@@ -288,6 +301,7 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
     const updated: SadhanaTarget = { unit: draftUnit, value: numeric };
     saveTarget(updated);
     setTarget(updated);
+    setTargetHistory(loadTargetHistory());
     setShowTargetSheet(false);
     window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
   };
@@ -717,7 +731,14 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
           </div>
         </div>
 
-        {/* 6. Lifetime Total */}
+        {/* 6. Yearly Activity Heatmap */}
+        <YearlyGrid
+          entries={entries}
+          currentTarget={target}
+          targetHistory={targetHistory}
+        />
+
+        {/* 7. Lifetime Total */}
         <div className="mx-6 mb-4 p-5 rounded-[24px] border border-border border-b-[6px] border-b-border-card-b bg-card shadow-elevated-card shrink-0">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
             {STRINGS.home.lifetimeTitle}

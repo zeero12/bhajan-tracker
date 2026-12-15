@@ -1,7 +1,15 @@
-import { BhaktiEntry, LogMethod, SadhanaTarget, TargetUnit } from './types';
+import {
+  BhaktiEntry,
+  HeatmapLevel,
+  LogMethod,
+  SadhanaTarget,
+  TargetHistoryItem,
+  TargetUnit,
+} from './types';
 
 export const NAAM_PER_MAALA = 108;
 export const TARGET_STORAGE_KEY = 'bhakti_target';
+export const TARGET_HISTORY_STORAGE_KEY = 'bhakti_target_history';
 export const ENTRIES_STORAGE_KEY = 'bhakti_entries';
 
 /** Round a number to at most 2 decimal places for clean display. */
@@ -53,14 +61,28 @@ export interface TodayProgress {
   completedNaam: number;
   completedMaalas: number;
   completedMinutes: number;
+  /** Progress percentage capped 0-100 for bars and rings. */
   percent: number;
+  /** Uncapped progress ratio (e.g. 1.5 for 150%). */
+  rawRatio: number;
+  /** Uncapped percentage rounded safely without crossing 100%/150% boundaries early. */
+  rawPercent: number;
   hasApproxNaam: boolean;
 }
 
+/** Format a raw progress ratio into a display percentage that respects 100% and 150% thresholds. */
+function ratioToDisplayPercent(ratio: number): number {
+  if (ratio <= 0) return 0;
+  const rounded = Math.round(ratio * 100);
+  if (ratio < 1 && rounded >= 100) return 99;
+  if (ratio < 1.5 && rounded >= 150) return 149;
+  return rounded;
+}
+
 /**
- * Calculate today's progress toward the user's target.
- * - For a naam or maala target, sums naamEquivalent across all of today's entries.
- * - For a time target, sums only today's time entries (in minutes).
+ * Calculate a day's progress toward a target.
+ * - For a naam or maala target, sums naamEquivalent across all of that day's entries.
+ * - For a time target, sums only that day's time entries (in minutes).
  */
 export function progressToday(
   target: SadhanaTarget | null,
@@ -89,15 +111,15 @@ export function progressToday(
       completedMaalas,
       completedMinutes,
       percent: 0,
+      rawRatio: 0,
+      rawPercent: 0,
       hasApproxNaam,
     };
   }
 
   if (target.unit === 'time') {
-    const percent =
-      target.value > 0
-        ? Math.min(100, Math.round((completedMinutes / target.value) * 100))
-        : 0;
+    const rawRatio = target.value > 0 ? completedMinutes / target.value : 0;
+    const rawPercent = ratioToDisplayPercent(rawRatio);
     return {
       unit: 'time',
       targetValue: target.value,
@@ -105,17 +127,17 @@ export function progressToday(
       completedNaam,
       completedMaalas,
       completedMinutes,
-      percent,
+      percent: Math.min(100, rawPercent),
+      rawRatio,
+      rawPercent,
       hasApproxNaam,
     };
   }
 
   if (target.unit === 'maala') {
     const targetNaam = maalaToNaam(target.value);
-    const percent =
-      targetNaam > 0
-        ? Math.min(100, Math.round((completedNaam / targetNaam) * 100))
-        : 0;
+    const rawRatio = targetNaam > 0 ? completedNaam / targetNaam : 0;
+    const rawPercent = ratioToDisplayPercent(rawRatio);
     return {
       unit: 'maala',
       targetValue: target.value,
@@ -123,15 +145,15 @@ export function progressToday(
       completedNaam,
       completedMaalas,
       completedMinutes,
-      percent,
+      percent: Math.min(100, rawPercent),
+      rawRatio,
+      rawPercent,
       hasApproxNaam,
     };
   }
 
-  const percent =
-    target.value > 0
-      ? Math.min(100, Math.round((completedNaam / target.value) * 100))
-      : 0;
+  const rawRatio = target.value > 0 ? completedNaam / target.value : 0;
+  const rawPercent = ratioToDisplayPercent(rawRatio);
   return {
     unit: 'naam',
     targetValue: target.value,
@@ -139,7 +161,9 @@ export function progressToday(
     completedNaam,
     completedMaalas,
     completedMinutes,
-    percent,
+    percent: Math.min(100, rawPercent),
+    rawRatio,
+    rawPercent,
     hasApproxNaam,
   };
 }
@@ -316,29 +340,105 @@ export function formatDuration(minutes: number): string {
   return `${hours}h ${remainingMinutes}m`;
 }
 
+function isValidTarget(item: unknown): item is SadhanaTarget {
+  if (!item || typeof item !== 'object') return false;
+  const t = item as Partial<SadhanaTarget>;
+  return (
+    (t.unit === 'naam' || t.unit === 'maala' || t.unit === 'time') &&
+    typeof t.value === 'number' &&
+    Number.isFinite(t.value) &&
+    t.value > 0
+  );
+}
+
 /** Read the saved daily target from localStorage, or return null if none is valid. */
 export function loadTarget(): SadhanaTarget | null {
   try {
     const raw = localStorage.getItem(TARGET_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SadhanaTarget>;
-    if (
-      (parsed.unit === 'naam' || parsed.unit === 'maala' || parsed.unit === 'time') &&
-      typeof parsed.value === 'number' &&
-      Number.isFinite(parsed.value) &&
-      parsed.value > 0
-    ) {
-      return { unit: parsed.unit, value: parsed.value };
-    }
-    return null;
+    const parsed = JSON.parse(raw);
+    return isValidTarget(parsed) ? { unit: parsed.unit, value: parsed.value } : null;
   } catch {
     return null;
   }
 }
 
-/** Save the daily target to localStorage. */
-export function saveTarget(target: SadhanaTarget): void {
+/** Read target change history from localStorage, sorted ascending by startDate. */
+export function loadTargetHistory(): TargetHistoryItem[] {
+  try {
+    const raw = localStorage.getItem(TARGET_HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is TargetHistoryItem =>
+          Boolean(item) &&
+          typeof item.startDate === 'string' &&
+          isValidTarget(item.target)
+      )
+      .map((item) => ({
+        startDate: item.startDate,
+        target: { unit: item.target.unit, value: item.target.value },
+      }))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  } catch {
+    return [];
+  }
+}
+
+/** Save target history to localStorage, sorted ascending by startDate. */
+export function saveTargetHistory(history: TargetHistoryItem[]): void {
+  const sorted = [...history].sort((a, b) =>
+    a.startDate.localeCompare(b.startDate)
+  );
+  localStorage.setItem(TARGET_HISTORY_STORAGE_KEY, JSON.stringify(sorted));
+}
+
+/** Return the earliest entry date (YYYY-MM-DD), or null when there are no entries. */
+export function getFirstEntryDate(entries: BhaktiEntry[]): string | null {
+  if (entries.length === 0) return null;
+  let earliest = entries[0].date;
+  for (const entry of entries) {
+    if (entry.date < earliest) {
+      earliest = entry.date;
+    }
+  }
+  return earliest;
+}
+
+/**
+ * Save the daily target to localStorage and record it in bhakti_target_history
+ * starting from effectiveDate (today by default) so past days keep their original target.
+ */
+export function saveTarget(
+  target: SadhanaTarget,
+  effectiveDate: string = getLocalDateString()
+): void {
+  const previousTarget = loadTarget();
+  const nextHistory = loadTargetHistory();
+
+  if (nextHistory.length === 0 && previousTarget !== null) {
+    const firstEntryDate = getFirstEntryDate(loadEntries());
+    if (firstEntryDate && firstEntryDate < effectiveDate) {
+      nextHistory.push({
+        startDate: firstEntryDate,
+        target: previousTarget,
+      });
+    }
+  }
+
+  const existingIndex = nextHistory.findIndex(
+    (item) => item.startDate === effectiveDate
+  );
+  if (existingIndex >= 0) {
+    nextHistory[existingIndex] = { startDate: effectiveDate, target };
+  } else {
+    nextHistory.push({ startDate: effectiveDate, target });
+  }
+
   localStorage.setItem(TARGET_STORAGE_KEY, JSON.stringify(target));
+  saveTargetHistory(nextHistory);
 }
 
 /** Read all logged entries from localStorage, or return an empty list. */
@@ -438,4 +538,248 @@ export function getLastApproxNaam(entries: BhaktiEntry[]): number | null {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return sorted[0]?.approxNaam ?? null;
+}
+
+/**
+ * Determine which target was in effect on a specific local YYYY-MM-DD date.
+ * - Uses the latest entry in bhakti_target_history with startDate <= dateStr.
+ * - For existing data with no history, treats currentTarget as in effect from firstEntryDate.
+ */
+export function getTargetForDate(
+  dateStr: string,
+  currentTarget: SadhanaTarget | null,
+  history: TargetHistoryItem[],
+  firstEntryDate: string | null,
+  todayStr: string = getLocalDateString()
+): SadhanaTarget | null {
+  if (history.length > 0) {
+    const sorted = [...history].sort((a, b) =>
+      a.startDate.localeCompare(b.startDate)
+    );
+    let matched: SadhanaTarget | null = null;
+    for (const item of sorted) {
+      if (item.startDate <= dateStr) {
+        matched = item.target;
+      } else {
+        break;
+      }
+    }
+    if (matched) return matched;
+    if (firstEntryDate !== null && dateStr >= firstEntryDate) {
+      return sorted[0].target;
+    }
+    return null;
+  }
+
+  if (!currentTarget) return null;
+  if (firstEntryDate !== null && dateStr >= firstEntryDate) {
+    return currentTarget;
+  }
+  if (firstEntryDate === null && dateStr === todayStr) {
+    return currentTarget;
+  }
+  return null;
+}
+
+/**
+ * Map a day's progress ratio against its target into the 4 heatmap levels:
+ * - 0: no activity
+ * - 1: some activity, under 100%
+ * - 2: 100% up to under 150%
+ * - 3: 150% or more
+ */
+export function getHeatmapLevel(
+  progress: TodayProgress,
+  target: SadhanaTarget | null
+): HeatmapLevel {
+  if (!target) {
+    return progress.completedNaam > 0 || progress.completedMinutes > 0 ? 1 : 0;
+  }
+  if (progress.rawRatio <= 0) return 0;
+  if (progress.rawRatio < 1) return 1;
+  if (progress.rawRatio < 1.5) return 2;
+  return 3;
+}
+
+export interface HeatmapDayCell {
+  date: string;
+  inYear: boolean;
+  isToday: boolean;
+  isFuture: boolean;
+  isPreEntry: boolean;
+  status: 'spacer' | 'faint' | 'active';
+  level: HeatmapLevel | null;
+  target: SadhanaTarget | null;
+  progress: TodayProgress | null;
+}
+
+export interface HeatmapMonthHeader {
+  monthIndex: number;
+  label: string;
+  weekIndex: number;
+}
+
+export interface YearHeatmapData {
+  year: number;
+  weeks: HeatmapDayCell[][];
+  monthHeaders: HeatmapMonthHeader[];
+  currentWeekIndex: number;
+}
+
+const MONTH_SHORT_NAMES = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+];
+
+/**
+ * Build a Monday-to-Sunday GitHub-style calendar grid for a full year.
+ * Handles Dec/Jan week boundaries cleanly with spacer cells outside the selected year,
+ * supports leap years automatically, and reuses progressToday for every active day.
+ */
+export function buildYearHeatmap(
+  year: number,
+  entries: BhaktiEntry[],
+  currentTarget: SadhanaTarget | null,
+  targetHistory: TargetHistoryItem[],
+  referenceDate: Date = new Date()
+): YearHeatmapData {
+  const todayStr = getLocalDateString(referenceDate);
+  const firstEntryDate = getFirstEntryDate(entries);
+
+  const jan1 = new Date(year, 0, 1);
+  const dec31 = new Date(year, 11, 31);
+
+  const startOffset = jan1.getDay() === 0 ? -6 : 1 - jan1.getDay();
+  const endOffset = dec31.getDay() === 0 ? 0 : 7 - dec31.getDay();
+
+  const startMonday = new Date(year, 0, 1 + startOffset);
+  const endSunday = new Date(year, 11, 31 + endOffset);
+
+  const weeks: HeatmapDayCell[][] = [];
+  const monthHeaders: HeatmapMonthHeader[] = [];
+  let currentWeekIndex = -1;
+  let lastActiveWeekIndex = -1;
+
+  const cursor = new Date(
+    startMonday.getFullYear(),
+    startMonday.getMonth(),
+    startMonday.getDate()
+  );
+
+  while (cursor <= endSunday) {
+    const weekIndex = weeks.length;
+    const weekCells: HeatmapDayCell[] = [];
+
+    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+      const cellDate = new Date(
+        cursor.getFullYear(),
+        cursor.getMonth(),
+        cursor.getDate() + dayIdx
+      );
+      const dateStr = getLocalDateString(cellDate);
+      const inYear = cellDate.getFullYear() === year;
+
+      if (!inYear) {
+        weekCells.push({
+          date: dateStr,
+          inYear: false,
+          isToday: false,
+          isFuture: false,
+          isPreEntry: false,
+          status: 'spacer',
+          level: null,
+          target: null,
+          progress: null,
+        });
+        continue;
+      }
+
+      if (cellDate.getDate() === 1) {
+        const monthIndex = cellDate.getMonth();
+        monthHeaders.push({
+          monthIndex,
+          label: MONTH_SHORT_NAMES[monthIndex],
+          weekIndex,
+        });
+      }
+
+      const isToday = dateStr === todayStr;
+      if (isToday) {
+        currentWeekIndex = weekIndex;
+      }
+
+      const isFuture = dateStr > todayStr;
+      const isPreEntry =
+        firstEntryDate !== null
+          ? dateStr < firstEntryDate
+          : dateStr < todayStr;
+
+      if (isFuture || isPreEntry) {
+        weekCells.push({
+          date: dateStr,
+          inYear: true,
+          isToday,
+          isFuture,
+          isPreEntry,
+          status: 'faint',
+          level: null,
+          target: null,
+          progress: null,
+        });
+        continue;
+      }
+
+      const dayTarget = getTargetForDate(
+        dateStr,
+        currentTarget,
+        targetHistory,
+        firstEntryDate,
+        todayStr
+      );
+      const dayProgress = progressToday(dayTarget, entries, dateStr);
+      const level = getHeatmapLevel(dayProgress, dayTarget);
+      lastActiveWeekIndex = weekIndex;
+
+      weekCells.push({
+        date: dateStr,
+        inYear: true,
+        isToday,
+        isFuture: false,
+        isPreEntry: false,
+        status: 'active',
+        level,
+        target: dayTarget,
+        progress: dayProgress,
+      });
+    }
+
+    weeks.push(weekCells);
+    cursor.setDate(cursor.getDate() + 7);
+  }
+
+  if (currentWeekIndex === -1) {
+    currentWeekIndex =
+      lastActiveWeekIndex >= 0
+        ? lastActiveWeekIndex
+        : year < referenceDate.getFullYear()
+          ? Math.max(0, weeks.length - 1)
+          : 0;
+  }
+
+  return {
+    year,
+    weeks,
+    monthHeaders,
+    currentWeekIndex,
+  };
 }

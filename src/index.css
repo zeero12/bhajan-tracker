@@ -44,6 +44,17 @@
   --color-icon-tint-routine: var(--icon-tint-routine);
   --color-icon-tint-default: var(--icon-tint-default);
 
+  --color-heatmap-faint: var(--heatmap-faint);
+  --color-heatmap-faint-border: var(--heatmap-faint-border);
+  --color-heatmap-0: var(--heatmap-0);
+  --color-heatmap-0-border: var(--heatmap-0-border);
+  --color-heatmap-1: var(--heatmap-1);
+  --color-heatmap-1-border: var(--heatmap-1-border);
+  --color-heatmap-2: var(--heatmap-2);
+  --color-heatmap-2-border: var(--heatmap-2-border);
+  --color-heatmap-3: var(--heatmap-3);
+  --color-heatmap-3-border: var(--heatmap-3-border);
+
   --shadow-card-3d: var(--card-3d-shadow);
   --shadow-icon-box: var(--icon-box-shadow);
   --shadow-elevated-card: var(--elevated-card-shadow);
@@ -86,6 +97,17 @@
     --icon-tint-discipline: rgba(254, 205, 211, 0.40);
     --icon-tint-routine: rgba(191, 219, 254, 0.40);
     --icon-tint-default: rgba(247, 182, 194, 0.20);
+
+    --heatmap-faint: rgba(228, 212, 200, 0.25);
+    --heatmap-faint-border: rgba(226, 211, 223, 0.45);
+    --heatmap-0: #FFFFFF;
+    --heatmap-0-border: #D8C7D4;
+    --heatmap-1: #C5BFEA;
+    --heatmap-1-border: #ADA5E0;
+    --heatmap-2: #5E54B8;
+    --heatmap-2-border: #4B41A0;
+    --heatmap-3: #1B1638;
+    --heatmap-3-border: #120E28;
 
     --card-3d-shadow: 0px 8px 22px rgba(30, 27, 58, 0.08), inset 0px 1px 1px rgba(255, 255, 255, 0.8);
     --icon-box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04), inset 0px 1px 1px rgba(255, 255, 255, 0.5);
@@ -137,6 +159,17 @@
     --icon-tint-routine: var(--bg-base);
     --icon-tint-default: var(--bg-base);
 
+    --heatmap-faint: rgba(30, 27, 58, 0.35);
+    --heatmap-faint-border: rgba(74, 72, 128, 0.30);
+    --heatmap-0: #1E1B3A;
+    --heatmap-0-border: #524E8A;
+    --heatmap-1: #7E3B6E;
+    --heatmap-1-border: #994D87;
+    --heatmap-2: #F472B6;
+    --heatmap-2-border: #F78EC4;
+    --heatmap-3: #FFE6F3;
+    --heatmap-3-border: #FFFFFF;
+
     --card-3d-shadow: 0px 8px 22px rgba(0, 0, 0, 0.3), inset 0px 1px 1px rgba(255, 255, 255, 0.1);
     --icon-box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.2), inset 0px 1px 1px rgba(255, 255, 255, 0.1);
     --elevated-card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
@@ -169,6 +202,17 @@
     --color-icon-tint-discipline: var(--icon-tint-discipline);
     --color-icon-tint-routine: var(--icon-tint-routine);
     --color-icon-tint-default: var(--icon-tint-default);
+
+    --color-heatmap-faint: var(--heatmap-faint);
+    --color-heatmap-faint-border: var(--heatmap-faint-border);
+    --color-heatmap-0: var(--heatmap-0);
+    --color-heatmap-0-border: var(--heatmap-0-border);
+    --color-heatmap-1: var(--heatmap-1);
+    --color-heatmap-1-border: var(--heatmap-1-border);
+    --color-heatmap-2: var(--heatmap-2);
+    --color-heatmap-2-border: var(--heatmap-2-border);
+    --color-heatmap-3: var(--heatmap-3);
+    --color-heatmap-3-border: var(--heatmap-3-border);
 
     --shadow-card-3d: var(--card-3d-shadow);
     --shadow-icon-box: var(--icon-box-shadow);

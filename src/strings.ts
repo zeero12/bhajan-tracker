@@ -153,5 +153,11 @@ export const STRINGS = {
     title: 'Insights',
     backAria: 'Back to dashboard',
     emptyMessage: 'Your insights will grow as you log',
+    showingUpHeading: 'Showing up',
+    daysShowedUpLabel: 'Days showed up',
+    longestRunLabel: 'Longest run',
+    personalBestHint: 'Personal best',
+    daySingular: 'day',
+    dayPlural: 'days',
   },
 } as const;

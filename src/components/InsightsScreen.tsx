@@ -1,6 +1,7 @@
 import React from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Flame, Trophy } from 'lucide-react';
 import { BhaktiEntry, SadhanaTarget, TargetHistoryItem } from '../types';
+import { daysShowedUp, formatNumber, longestRun } from '../sadhana';
 import { STRINGS } from '../strings';
 
 interface InsightsScreenProps {
@@ -16,6 +17,9 @@ export function InsightsScreen({
   targetHistory: _targetHistory,
   onBack,
 }: InsightsScreenProps) {
+  const showedUpCount = daysShowedUp(entries).length;
+  const bestRun = longestRun(entries);
+
   return (
     <div className="absolute inset-0 z-50 bg-background text-foreground flex flex-col h-full">
       {/* Top Bar */}
@@ -44,7 +48,78 @@ export function InsightsScreen({
               {STRINGS.insights.emptyMessage}
             </p>
           </div>
-        ) : null}
+        ) : (
+          /* Section 1: Showing Up */
+          <section aria-labelledby="insights-showing-up-heading">
+            <h2
+              id="insights-showing-up-heading"
+              className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3"
+            >
+              {STRINGS.insights.showingUpHeading}
+            </h2>
+
+            <div className="grid grid-cols-2 gap-4">
+              {/* Days Showed Up */}
+              <div className="rounded-[28px] border border-border bg-card shadow-elevated-card p-5 relative overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-6 -right-6 w-24 h-24 rounded-full bg-primary/5 blur-xl"
+                />
+                <div className="relative z-10 flex flex-col gap-3">
+                  <div className="w-9 h-9 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                    <Flame size={18} />
+                  </div>
+                  <div>
+                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                      <span className="font-serif font-semibold text-3xl tracking-tight text-foreground">
+                        {formatNumber(showedUpCount)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {showedUpCount === 1
+                          ? STRINGS.insights.daySingular
+                          : STRINGS.insights.dayPlural}
+                      </span>
+                    </div>
+                    <p className="text-xs font-medium text-muted-foreground mt-1">
+                      {STRINGS.insights.daysShowedUpLabel}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Longest Run (Personal Best) */}
+              <div className="rounded-[28px] border border-border bg-card shadow-elevated-card p-5 relative overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-6 -right-6 w-24 h-24 rounded-full bg-secondary/5 blur-xl"
+                />
+                <div className="relative z-10 flex flex-col gap-3">
+                  <div className="w-9 h-9 rounded-2xl bg-secondary/25 text-foreground flex items-center justify-center">
+                    <Trophy size={18} />
+                  </div>
+                  <div>
+                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                      <span className="font-serif font-semibold text-3xl tracking-tight text-foreground">
+                        {formatNumber(bestRun)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {bestRun === 1
+                          ? STRINGS.insights.daySingular
+                          : STRINGS.insights.dayPlural}
+                      </span>
+                    </div>
+                    <p className="text-xs font-medium text-muted-foreground mt-1">
+                      {STRINGS.insights.longestRunLabel}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground/80 mt-0.5">
+                      {STRINGS.insights.personalBestHint}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

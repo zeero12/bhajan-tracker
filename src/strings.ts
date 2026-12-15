@@ -159,5 +159,19 @@ export const STRINGS = {
     personalBestHint: 'Personal best',
     daySingular: 'day',
     dayPlural: 'days',
+    progressHeading: 'Progress',
+    progressUnitSubtitles: {
+      maala: 'In maalas',
+      naam: 'In naam',
+      time: 'In time',
+    },
+    ranges: {
+      week: 'Week',
+      month: 'Month',
+      year: 'Year',
+    },
+    prevPeriodAria: 'Previous period',
+    nextPeriodAria: 'Next period',
+    zeroDash: '–',
   },
 } as const;

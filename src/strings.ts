@@ -147,4 +147,11 @@ export const STRINGS = {
     noTargetSet: 'No target set',
     targetLabel: 'Target',
   },
+  insights: {
+    entryButton: 'Insights',
+    entryAria: 'Open insights',
+    title: 'Insights',
+    backAria: 'Back to dashboard',
+    emptyMessage: 'Your insights will grow as you log',
+  },
 } as const;

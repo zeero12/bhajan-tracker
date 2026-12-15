@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Home, Sliders, Edit3, Minus, Plus, X, Sparkles, Calendar } from 'lucide-react';
+import { Home, Sliders, Edit3, Minus, Plus, X, Sparkles, Calendar, BarChart2 } from 'lucide-react';
 import {
   BhaktiEntry,
   LogMethod,
@@ -33,6 +33,7 @@ import {
 } from '../sadhana';
 import { STRINGS } from '../strings';
 import { YearlyGrid } from './YearGrid';
+import { InsightsScreen } from './InsightsScreen';
 
 const BHAKTI_DATA_UPDATED_EVENT = 'bhakti-data-updated';
 
@@ -151,6 +152,7 @@ function createEntryId(): string {
 export function HomeScreen({ theme: _theme }: { theme: Theme }) {
   const [activeMainTab, setActiveMainTab] = useState<'home' | 'naam_jap'>('home');
   const [showSettings, setShowSettings] = useState(false);
+  const [showInsights, setShowInsights] = useState(false);
 
   const [target, setTarget] = useState<SadhanaTarget | null>(() => loadTarget());
   const [targetHistory, setTargetHistory] = useState<TargetHistoryItem[]>(() =>
@@ -496,6 +498,25 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
         )}
       </AnimatePresence>
 
+      <AnimatePresence>
+        {showInsights && (
+          <motion.div
+            initial={{ x: 375, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 375, opacity: 0 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+            className="absolute inset-0 z-50"
+          >
+            <InsightsScreen
+              entries={entries}
+              target={target}
+              targetHistory={targetHistory}
+              onBack={() => setShowInsights(false)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Main Scrollable Dashboard */}
       <div
         className={`flex-1 flex flex-col overflow-y-auto pb-6 ${
@@ -504,21 +525,21 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
       >
         {/* 1. Header */}
         <div className="px-6 pt-4 pb-3 shrink-0">
-          <div className="flex items-center justify-between h-11 relative">
+          <div className="flex items-center justify-between gap-2 h-11">
             <button
               type="button"
               onClick={() => setShowSettings(true)}
               aria-label={STRINGS.home.settingsLabel}
-              className="min-w-[44px] min-h-[44px] -ml-2 rounded-xl text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer"
+              className="min-w-[44px] min-h-[44px] -ml-2 rounded-xl text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer shrink-0"
             >
               <Sliders size={20} className="rotate-90" />
             </button>
 
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full border-2 flex items-center justify-center border-badge-ring-border bg-badge-ring-bg">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-full border-2 flex items-center justify-center border-badge-ring-border bg-badge-ring-bg shrink-0">
                 <Sparkles size={14} className="text-primary" />
               </div>
-              <div className="flex items-baseline">
+              <div className="flex items-baseline truncate">
                 <span className="text-base font-bold tracking-tight text-foreground">
                   {STRINGS.home.brandFirst}
                 </span>
@@ -528,7 +549,15 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
               </div>
             </div>
 
-            <div className="w-11 h-11" />
+            <button
+              type="button"
+              onClick={() => setShowInsights(true)}
+              aria-label={STRINGS.insights.entryAria}
+              className="min-w-[44px] min-h-[44px] -mr-2 px-2.5 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0"
+            >
+              <BarChart2 size={14} />
+              <span>{STRINGS.insights.entryButton}</span>
+            </button>
           </div>
         </div>
 

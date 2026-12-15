@@ -185,5 +185,17 @@ export const STRINGS = {
     milestoneDay: (formatted: string, isSingular: boolean) =>
       `${formatted} ${isSingular ? 'Day' : 'Days'}`,
     milestoneToGo: (formatted: string) => `${formatted} to go`,
+    filters: {
+      all: 'All',
+      maala: 'Maala',
+      counter: 'Counter',
+      inapp: 'In-App',
+      time: 'Time',
+      typing: 'Typing',
+      noneSelected: 'None',
+      countSelected: (count: number) => `${count} selected`,
+      progressGroupAria: 'Filter progress by category',
+      totalsGroupAria: 'Filter totals by category',
+    },
   },
 } as const;

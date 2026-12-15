@@ -1,6 +1,7 @@
 import {
   BhaktiEntry,
   HeatmapLevel,
+  InsightsCategory,
   LogMethod,
   SadhanaTarget,
   TargetHistoryItem,
@@ -42,12 +43,13 @@ export function naamToMaala(naam: number): number {
  * - time: optional approxNaam (or 0 if none was entered)
  */
 export function naamEquivalent(
-  entry: Pick<BhaktiEntry, 'method' | 'value' | 'approxNaam'>
+  entry: Pick<BhaktiEntry, 'method' | 'category' | 'value' | 'approxNaam'>
 ): number {
-  if (entry.method === 'maala') {
+  const category = (entry.category ?? entry.method) as InsightsCategory;
+  if (category === 'maala') {
     return entry.value * NAAM_PER_MAALA;
   }
-  if (entry.method === 'counter') {
+  if (category === 'counter' || category === 'inapp' || category === 'typing') {
     return entry.value;
   }
   return entry.approxNaam ?? 0;
@@ -877,6 +879,79 @@ const INSIGHTS_MONTH_NAMES = [
   'Dec',
 ];
 
+export const NON_TIME_CATEGORIES: InsightsCategory[] = [
+  'maala',
+  'counter',
+  'inapp',
+  'typing',
+];
+
+/** Return true when all non-Time categories are selected (and Time is not). */
+export function isAllCategoriesSelected(selected: InsightsCategory[]): boolean {
+  return (
+    NON_TIME_CATEGORIES.every((cat) => selected.includes(cat)) &&
+    !selected.includes('time')
+  );
+}
+
+/**
+ * Toggle an Insights category filter while enforcing Time exclusivity:
+ * - 'all' selects Maala, Counter, In-App, and Typing (never Time), or clears them if already all selected.
+ * - 'time' toggles Time exclusively (clears all other categories when selected).
+ * - Any non-Time category deselects Time if it was previously selected.
+ */
+export function toggleInsightsCategory(
+  current: InsightsCategory[],
+  selection: InsightsCategory | 'all'
+): InsightsCategory[] {
+  if (selection === 'all') {
+    return isAllCategoriesSelected(current) ? [] : [...NON_TIME_CATEGORIES];
+  }
+
+  if (selection === 'time') {
+    return current.includes('time') ? [] : ['time'];
+  }
+
+  const withoutTime = current.filter((cat) => cat !== 'time');
+  if (withoutTime.includes(selection)) {
+    return withoutTime.filter((cat) => cat !== selection);
+  }
+  return [...withoutTime, selection];
+}
+
+/** Filter entries to only those matching the selected Insights categories. */
+export function filterEntriesByCategories(
+  entries: BhaktiEntry[],
+  categories?: InsightsCategory[]
+): BhaktiEntry[] {
+  if (categories === undefined) return entries;
+  if (categories.length === 0) return [];
+  return entries.filter((entry) =>
+    categories.includes((entry.category ?? entry.method) as InsightsCategory)
+  );
+}
+
+/** Determine the display unit and effective target for a category filter selection. */
+function resolveFilteredUnitAndTarget(
+  target: SadhanaTarget | null,
+  categories?: InsightsCategory[]
+): { unit: TargetUnit; effectiveTarget: SadhanaTarget | null } {
+  if (categories === undefined) {
+    return { unit: target?.unit ?? 'naam', effectiveTarget: target };
+  }
+  if (categories.includes('time')) {
+    return {
+      unit: 'time',
+      effectiveTarget:
+        target?.unit === 'time' ? target : { unit: 'time', value: 1 },
+    };
+  }
+  const unit: TargetUnit = target?.unit === 'maala' ? 'maala' : 'naam';
+  const effectiveTarget =
+    target?.unit === 'time' ? { unit: 'naam' as TargetUnit, value: 1 } : target;
+  return { unit, effectiveTarget };
+}
+
 /**
  * Build bar chart data for 'week', 'month', or 'year' anchored at anchorDate.
  * Reuses progressToday and getTargetForDate (bhakti_target_history) so every
@@ -888,11 +963,16 @@ export function barData(
   range: InsightsRange,
   anchorDate: Date = new Date(),
   targetHistory: TargetHistoryItem[] = loadTargetHistory(),
-  referenceToday: Date = new Date()
+  referenceToday: Date = new Date(),
+  categories?: InsightsCategory[]
 ): InsightsBarChartData {
-  const unit: TargetUnit = target?.unit ?? 'naam';
+  const filteredEntries = filterEntriesByCategories(entries, categories);
+  const { unit, effectiveTarget } = resolveFilteredUnitAndTarget(
+    target,
+    categories
+  );
   const todayStr = getLocalDateString(referenceToday);
-  const firstEntryDate = getFirstEntryDate(entries);
+  const firstEntryDate = getFirstEntryDate(filteredEntries);
   const bars: InsightsBarItem[] = [];
 
   if (range === 'week') {
@@ -906,12 +986,16 @@ export function barData(
       const dateStr = getLocalDateString(d);
       const dayTarget = getTargetForDate(
         dateStr,
-        target,
+        effectiveTarget,
         targetHistory,
         firstEntryDate,
         todayStr
       );
-      const dayProgress = progressToday(dayTarget ?? target, entries, dateStr);
+      const dayProgress = progressToday(
+        dayTarget ?? effectiveTarget,
+        filteredEntries,
+        dateStr
+      );
       const value =
         unit === 'time'
           ? dayProgress.completedMinutes
@@ -939,12 +1023,16 @@ export function barData(
       const dateStr = getLocalDateString(new Date(year, month, day));
       const dayTarget = getTargetForDate(
         dateStr,
-        target,
+        effectiveTarget,
         targetHistory,
         firstEntryDate,
         todayStr
       );
-      const dayProgress = progressToday(dayTarget ?? target, entries, dateStr);
+      const dayProgress = progressToday(
+        dayTarget ?? effectiveTarget,
+        filteredEntries,
+        dateStr
+      );
       const value =
         unit === 'time'
           ? dayProgress.completedMinutes
@@ -975,12 +1063,16 @@ export function barData(
         const dateStr = getLocalDateString(new Date(year, month, day));
         const dayTarget = getTargetForDate(
           dateStr,
-          target,
+          effectiveTarget,
           targetHistory,
           firstEntryDate,
           todayStr
         );
-        const dayProgress = progressToday(dayTarget ?? target, entries, dateStr);
+        const dayProgress = progressToday(
+          dayTarget ?? effectiveTarget,
+          filteredEntries,
+          dateStr
+        );
         monthNaam += dayProgress.completedNaam;
         monthMinutes += dayProgress.completedMinutes;
         if (dayProgress.hasApproxNaam) monthApprox = true;
@@ -1070,14 +1162,20 @@ function sumRangeInTargetUnit(
 
 /**
  * Calculate totals for this week (Mon-Sun), this month, this year, and all time
- * in the user's target unit, reusing progressToday for consistency with the dashboard.
+ * in the user's target unit (or time minutes when Time filter is active),
+ * reusing progressToday for consistency with the dashboard.
  */
 export function periodTotals(
   entries: BhaktiEntry[],
   target: SadhanaTarget | null,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  categories?: InsightsCategory[]
 ): PeriodTotals {
-  const unit: TargetUnit = target?.unit ?? 'naam';
+  const filteredEntries = filterEntriesByCategories(entries, categories);
+  const { unit, effectiveTarget } = resolveFilteredUnitAndTarget(
+    target,
+    categories
+  );
 
   const monday = getMondayOfWeek(referenceDate);
   const sunday = new Date(
@@ -1098,10 +1196,30 @@ export function periodTotals(
 
   return {
     unit,
-    thisWeek: sumRangeInTargetUnit(entries, target, weekStart, weekEnd),
-    thisMonth: sumRangeInTargetUnit(entries, target, monthStart, monthEnd),
-    thisYear: sumRangeInTargetUnit(entries, target, yearStart, yearEnd),
-    allTime: sumRangeInTargetUnit(entries, target, null, null),
+    thisWeek: sumRangeInTargetUnit(
+      filteredEntries,
+      effectiveTarget,
+      weekStart,
+      weekEnd
+    ),
+    thisMonth: sumRangeInTargetUnit(
+      filteredEntries,
+      effectiveTarget,
+      monthStart,
+      monthEnd
+    ),
+    thisYear: sumRangeInTargetUnit(
+      filteredEntries,
+      effectiveTarget,
+      yearStart,
+      yearEnd
+    ),
+    allTime: sumRangeInTargetUnit(
+      filteredEntries,
+      effectiveTarget,
+      null,
+      null
+    ),
   };
 }
 

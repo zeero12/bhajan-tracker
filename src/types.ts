@@ -43,11 +43,15 @@ export interface SadhanaTarget {
 
 export type LogMethod = 'maala' | 'counter' | 'time';
 
+export type InsightsCategory = 'maala' | 'counter' | 'inapp' | 'time' | 'typing';
+
 export interface BhaktiEntry {
   id: string;
   /** Local calendar date (YYYY-MM-DD), rolling over at local midnight. */
   date: string;
   method: LogMethod;
+  /** Optional specific practice category (e.g. 'inapp' or 'typing') without changing storage format. */
+  category?: InsightsCategory;
   /** Maalas, counter clicks, or minutes depending on method. */
   value: number;
   /** Optional approximate naam count for time entries only. */

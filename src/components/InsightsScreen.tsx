@@ -3,13 +3,16 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Flame,
   Trophy,
   CheckCircle2,
   Circle,
+  Check,
 } from 'lucide-react';
 import {
   BhaktiEntry,
+  InsightsCategory,
   SadhanaTarget,
   TargetHistoryItem,
   TargetUnit,
@@ -21,10 +24,13 @@ import {
   formatNumber,
   getLocalDateString,
   InsightsRange,
+  isAllCategoriesSelected,
   longestRun,
   milestoneState,
+  NON_TIME_CATEGORIES,
   periodTotals,
   PeriodTotalValue,
+  toggleInsightsCategory,
 } from '../sadhana';
 import { STRINGS } from '../strings';
 
@@ -90,6 +96,146 @@ function formatTotalValue(total: PeriodTotalValue, unit: TargetUnit): string {
   return `${prefix}${formatNumber(total.value)} ${STRINGS.home.unitNames.naam}`;
 }
 
+const FILTER_OPTIONS: ReadonlyArray<{
+  id: InsightsCategory | 'all';
+  label: string;
+}> = [
+  { id: 'maala', label: STRINGS.insights.filters.maala },
+  { id: 'counter', label: STRINGS.insights.filters.counter },
+  { id: 'inapp', label: STRINGS.insights.filters.inapp },
+  { id: 'time', label: STRINGS.insights.filters.time },
+  { id: 'typing', label: STRINGS.insights.filters.typing },
+  { id: 'all', label: STRINGS.insights.filters.all },
+];
+
+function getFilterSummary(selected: InsightsCategory[]): string {
+  if (isAllCategoriesSelected(selected)) {
+    return STRINGS.insights.filters.all;
+  }
+  if (selected.length === 0) {
+    return STRINGS.insights.filters.noneSelected;
+  }
+  if (selected.length <= 2) {
+    return FILTER_OPTIONS.filter(
+      (opt) => opt.id !== 'all' && selected.includes(opt.id)
+    )
+      .map((opt) => opt.label)
+      .join(', ');
+  }
+  return STRINGS.insights.filters.countSelected(selected.length);
+}
+
+function CategoryFilterDropdown({
+  selected,
+  onToggle,
+  ariaLabel,
+}: {
+  selected: InsightsCategory[];
+  onToggle: (selection: InsightsCategory | 'all') => void;
+  ariaLabel: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const allSelected = isAllCategoriesSelected(selected);
+  const summaryLabel = getFilterSummary(selected);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="true"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+          isOpen
+            ? 'bg-primary/10 border-primary text-primary'
+            : 'bg-card border-border text-foreground hover:border-primary/40'
+        }`}
+      >
+        <span className="max-w-[130px] truncate">{summaryLabel}</span>
+        <ChevronDown
+          size={14}
+          className={`shrink-0 transition-transform duration-150 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -4, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.97 }}
+            transition={{ duration: 0.14 }}
+            role="group"
+            aria-label={ariaLabel}
+            className="absolute right-0 top-full mt-1.5 z-40 w-48 rounded-2xl border border-border bg-card shadow-xl p-1.5 flex flex-col gap-0.5"
+          >
+            {FILTER_OPTIONS.map((opt) => {
+              const isChecked =
+                opt.id === 'all' ? allSelected : selected.includes(opt.id);
+
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={isChecked}
+                  onClick={() => onToggle(opt.id)}
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    isChecked
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-foreground hover:bg-background'
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  <span
+                    className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                      isChecked
+                        ? 'bg-primary border-primary text-white'
+                        : 'border-border bg-background text-transparent'
+                    }`}
+                  >
+                    <Check size={11} strokeWidth={3} />
+                  </span>
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function InsightsScreen({
   entries,
   target,
@@ -99,11 +245,20 @@ export function InsightsScreen({
   const instanceId = useId();
   const [range, setRange] = useState<InsightsRange>('month');
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
+  const [progressCategories, setProgressCategories] = useState<
+    InsightsCategory[]
+  >(() => (target?.unit === 'time' ? ['time'] : [...NON_TIME_CATEGORIES]));
+  const [totalsCategories, setTotalsCategories] = useState<InsightsCategory[]>(
+    () => (target?.unit === 'time' ? ['time'] : [...NON_TIME_CATEGORIES])
+  );
   const monthScrollRef = useRef<HTMLDivElement>(null);
 
   const showedUpCount = daysShowedUp(entries).length;
   const bestRun = longestRun(entries);
-  const totals = useMemo(() => periodTotals(entries, target), [entries, target]);
+  const totals = useMemo(
+    () => periodTotals(entries, target, new Date(), totalsCategories),
+    [entries, target, totalsCategories]
+  );
   const milestones = useMemo(
     () => milestoneState(showedUpCount),
     [showedUpCount]
@@ -156,14 +311,22 @@ export function InsightsScreen({
   };
 
   const chartData = useMemo(
-    () => barData(entries, target, range, anchorDate, targetHistory, new Date()),
-    [entries, target, range, anchorDate, targetHistory]
+    () =>
+      barData(
+        entries,
+        target,
+        range,
+        anchorDate,
+        targetHistory,
+        new Date(),
+        progressCategories
+      ),
+    [entries, target, range, anchorDate, targetHistory, progressCategories]
   );
 
   const periodTitle = formatPeriodTitle(range, anchorDate);
   const periodKey = `${range}-${periodTitle}`;
-  const unitSubtitle =
-    STRINGS.insights.progressUnitSubtitles[target?.unit ?? 'naam'];
+  const unitSubtitle = STRINGS.insights.progressUnitSubtitles[chartData.unit];
 
   // Scroll month bar chart gently to show today's area when viewing current month
   useEffect(() => {
@@ -294,16 +457,28 @@ export function InsightsScreen({
 
             {/* Section 2: Progress Bars */}
             <section aria-labelledby="insights-progress-heading">
-              <div className="flex items-baseline justify-between gap-2 mb-3">
-                <h2
-                  id="insights-progress-heading"
-                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
-                  {STRINGS.insights.progressHeading}
-                </h2>
-                <span className="text-xs text-muted-foreground">
-                  {unitSubtitle}
-                </span>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="flex items-baseline gap-2 min-w-0">
+                  <h2
+                    id="insights-progress-heading"
+                    className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  >
+                    {STRINGS.insights.progressHeading}
+                  </h2>
+                  <span className="text-xs text-muted-foreground">
+                    {unitSubtitle}
+                  </span>
+                </div>
+
+                <CategoryFilterDropdown
+                  selected={progressCategories}
+                  onToggle={(sel) =>
+                    setProgressCategories((prev) =>
+                      toggleInsightsCategory(prev, sel)
+                    )
+                  }
+                  ariaLabel={STRINGS.insights.filters.progressGroupAria}
+                />
               </div>
 
               <div className="rounded-[28px] border border-border bg-card shadow-elevated-card p-5 flex flex-col gap-4">
@@ -486,12 +661,24 @@ export function InsightsScreen({
 
             {/* Section 3: Totals */}
             <section aria-labelledby="insights-totals-heading">
-              <h2
-                id="insights-totals-heading"
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3"
-              >
-                {STRINGS.insights.totalsHeading}
-              </h2>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <h2
+                  id="insights-totals-heading"
+                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                >
+                  {STRINGS.insights.totalsHeading}
+                </h2>
+
+                <CategoryFilterDropdown
+                  selected={totalsCategories}
+                  onToggle={(sel) =>
+                    setTotalsCategories((prev) =>
+                      toggleInsightsCategory(prev, sel)
+                    )
+                  }
+                  ariaLabel={STRINGS.insights.filters.totalsGroupAria}
+                />
+              </div>
 
               <div className="rounded-[28px] border border-border bg-card shadow-elevated-card px-5 divide-y divide-border">
                 {(

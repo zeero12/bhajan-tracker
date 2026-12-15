@@ -1,14 +1,30 @@
 import React, { useState, useMemo, useId, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronRight, Flame, Trophy } from 'lucide-react';
-import { BhaktiEntry, SadhanaTarget, TargetHistoryItem } from '../types';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Trophy,
+  CheckCircle2,
+  Circle,
+} from 'lucide-react';
+import {
+  BhaktiEntry,
+  SadhanaTarget,
+  TargetHistoryItem,
+  TargetUnit,
+} from '../types';
 import {
   barData,
   daysShowedUp,
+  formatDuration,
   formatNumber,
   getLocalDateString,
   InsightsRange,
   longestRun,
+  milestoneState,
+  periodTotals,
+  PeriodTotalValue,
 } from '../sadhana';
 import { STRINGS } from '../strings';
 
@@ -59,6 +75,21 @@ function formatPeriodTitle(range: InsightsRange, anchorDate: Date): string {
   return `${monDay} ${monMonth} to ${sunDay} ${sunMonth}`;
 }
 
+function formatTotalValue(total: PeriodTotalValue, unit: TargetUnit): string {
+  if (unit === 'time') {
+    return formatDuration(total.value);
+  }
+  const prefix = total.hasApproxNaam ? '~' : '';
+  if (unit === 'maala') {
+    const word =
+      total.value === 1
+        ? STRINGS.home.unitNames.maalaSingular
+        : STRINGS.home.unitNames.maalaPlural;
+    return `${prefix}${formatNumber(total.value)} ${word}`;
+  }
+  return `${prefix}${formatNumber(total.value)} ${STRINGS.home.unitNames.naam}`;
+}
+
 export function InsightsScreen({
   entries,
   target,
@@ -72,6 +103,11 @@ export function InsightsScreen({
 
   const showedUpCount = daysShowedUp(entries).length;
   const bestRun = longestRun(entries);
+  const totals = useMemo(() => periodTotals(entries, target), [entries, target]);
+  const milestones = useMemo(
+    () => milestoneState(showedUpCount),
+    [showedUpCount]
+  );
 
   const today = new Date();
   const todayWeekKey = getLocalDateString(getWeekMonday(today));
@@ -445,6 +481,128 @@ export function InsightsScreen({
                     </div>
                   </motion.div>
                 </AnimatePresence>
+              </div>
+            </section>
+
+            {/* Section 3: Totals */}
+            <section aria-labelledby="insights-totals-heading">
+              <h2
+                id="insights-totals-heading"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3"
+              >
+                {STRINGS.insights.totalsHeading}
+              </h2>
+
+              <div className="rounded-[28px] border border-border bg-card shadow-elevated-card px-5 divide-y divide-border">
+                {(
+                  [
+                    {
+                      label: STRINGS.insights.totalsRows.thisWeek,
+                      val: totals.thisWeek,
+                    },
+                    {
+                      label: STRINGS.insights.totalsRows.thisMonth,
+                      val: totals.thisMonth,
+                    },
+                    {
+                      label: STRINGS.insights.totalsRows.thisYear,
+                      val: totals.thisYear,
+                    },
+                    {
+                      label: STRINGS.insights.totalsRows.allTime,
+                      val: totals.allTime,
+                    },
+                  ] as const
+                ).map((row) => (
+                  <div
+                    key={row.label}
+                    className="py-4 flex items-center justify-between gap-4"
+                  >
+                    <span className="text-sm text-muted-foreground">
+                      {row.label}
+                    </span>
+                    <span className="font-serif font-semibold text-base tracking-tight text-foreground tabular-nums">
+                      {formatTotalValue(row.val, totals.unit)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Section 4: Milestones */}
+            <section aria-labelledby="insights-milestones-heading">
+              <h2
+                id="insights-milestones-heading"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                {STRINGS.insights.milestonesHeading}
+              </h2>
+              <p className="text-sm font-serif italic text-muted-foreground mt-1 mb-4">
+                {STRINGS.insights.milestonesSubtitle}
+              </p>
+
+              <div className="grid grid-cols-3 gap-3">
+                {milestones.map((m) => {
+                  const dayLabel = STRINGS.insights.milestoneDay(
+                    formatNumber(m.days),
+                    m.days === 1
+                  );
+
+                  if (m.status === 'reached') {
+                    return (
+                      <div
+                        key={m.days}
+                        className="rounded-2xl border border-primary/30 bg-primary/10 p-3.5 min-h-[104px] flex flex-col items-center justify-center text-center gap-1.5"
+                      >
+                        <CheckCircle2 size={20} className="text-primary shrink-0" />
+                        <span className="font-serif font-semibold text-xs tracking-tight text-foreground">
+                          {dayLabel}
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  if (m.status === 'next') {
+                    return (
+                      <div
+                        key={m.days}
+                        className="rounded-2xl border border-primary bg-card shadow-sm shadow-primary/15 p-3.5 min-h-[104px] flex flex-col items-center justify-center text-center gap-1 relative overflow-hidden"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-primary/5"
+                        />
+                        <Flame
+                          size={20}
+                          className="text-primary shrink-0 relative z-10"
+                        />
+                        <span className="font-serif font-semibold text-xs tracking-tight text-foreground relative z-10">
+                          {dayLabel}
+                        </span>
+                        <span className="text-[11px] font-medium text-primary relative z-10">
+                          {STRINGS.insights.milestoneToGo(
+                            formatNumber(m.remainingDays)
+                          )}
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={m.days}
+                      className="rounded-2xl border border-border bg-card p-3.5 min-h-[104px] flex flex-col items-center justify-center text-center gap-1.5"
+                    >
+                      <Circle
+                        size={20}
+                        className="text-muted-foreground/60 shrink-0"
+                      />
+                      <span className="font-serif font-semibold text-xs tracking-tight text-muted-foreground">
+                        {dayLabel}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </section>
           </>

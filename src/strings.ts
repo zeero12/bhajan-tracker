@@ -173,5 +173,17 @@ export const STRINGS = {
     prevPeriodAria: 'Previous period',
     nextPeriodAria: 'Next period',
     zeroDash: '–',
+    totalsHeading: 'Totals',
+    totalsRows: {
+      thisWeek: 'This week',
+      thisMonth: 'This month',
+      thisYear: 'This year',
+      allTime: 'All time',
+    },
+    milestonesHeading: 'Milestones',
+    milestonesSubtitle: 'Gentle markers on your journey of remembrance.',
+    milestoneDay: (formatted: string, isSingular: boolean) =>
+      `${formatted} ${isSingular ? 'Day' : 'Days'}`,
+    milestoneToGo: (formatted: string) => `${formatted} to go`,
   },
 } as const;

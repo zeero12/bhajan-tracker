@@ -783,3 +783,361 @@ export function buildYearHeatmap(
     currentWeekIndex,
   };
 }
+
+/**
+ * Step forward by one local calendar day using (year, month, day + 1)
+ * instead of adding 86,400,000 ms, so daylight saving changes never miscount.
+ */
+function nextLocalDateString(dateStr: string): string {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return getLocalDateString(new Date(year, month - 1, day + 1));
+}
+
+/** Return the Monday (local Date) of the week containing anchorDate. */
+function getMondayOfWeek(anchorDate: Date): Date {
+  const dayOfWeek = anchorDate.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+  const offsetToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  return new Date(
+    anchorDate.getFullYear(),
+    anchorDate.getMonth(),
+    anchorDate.getDate() + offsetToMonday
+  );
+}
+
+/**
+ * Return the sorted list of distinct local calendar dates (YYYY-MM-DD)
+ * that have at least one logged entry.
+ */
+export function daysShowedUp(entries: BhaktiEntry[]): string[] {
+  const uniqueDates = new Set<string>();
+  for (const entry of entries) {
+    if (entry.date) {
+      uniqueDates.add(entry.date);
+    }
+  }
+  return Array.from(uniqueDates).sort();
+}
+
+/**
+ * Find the longest run of consecutive calendar days with at least one entry.
+ * Uses local calendar-day arithmetic so daylight saving shifts never miscount.
+ */
+export function longestRun(entries: BhaktiEntry[]): number {
+  const dates = daysShowedUp(entries);
+  if (dates.length === 0) return 0;
+
+  let best = 1;
+  let current = 1;
+
+  for (let i = 1; i < dates.length; i++) {
+    if (dates[i] === nextLocalDateString(dates[i - 1])) {
+      current += 1;
+      if (current > best) best = current;
+    } else {
+      current = 1;
+    }
+  }
+
+  return best;
+}
+
+export type InsightsRange = 'week' | 'month' | 'year';
+
+export interface InsightsBarItem {
+  key: string;
+  label: string;
+  value: number;
+  hasApproxNaam: boolean;
+  /** True when the day/period had a target in effect and reached 100% of it. */
+  metTarget: boolean;
+  /** Date range start (YYYY-MM-DD) for this bar. */
+  startDate: string;
+}
+
+export interface InsightsBarChartData {
+  range: InsightsRange;
+  unit: TargetUnit;
+  bars: InsightsBarItem[];
+  maxValue: number;
+  hasApproxNaam: boolean;
+}
+
+const INSIGHTS_MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/**
+ * Build bar chart data for 'week', 'month', or 'year' anchored at anchorDate.
+ * Reuses progressToday and getTargetForDate (bhakti_target_history) so every
+ * value uses the same rule as the dashboard and past days keep their historical target.
+ */
+export function barData(
+  entries: BhaktiEntry[],
+  target: SadhanaTarget | null,
+  range: InsightsRange,
+  anchorDate: Date = new Date(),
+  targetHistory: TargetHistoryItem[] = loadTargetHistory(),
+  referenceToday: Date = new Date()
+): InsightsBarChartData {
+  const unit: TargetUnit = target?.unit ?? 'naam';
+  const todayStr = getLocalDateString(referenceToday);
+  const firstEntryDate = getFirstEntryDate(entries);
+  const bars: InsightsBarItem[] = [];
+
+  if (range === 'week') {
+    const monday = getMondayOfWeek(anchorDate);
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(
+        monday.getFullYear(),
+        monday.getMonth(),
+        monday.getDate() + i
+      );
+      const dateStr = getLocalDateString(d);
+      const dayTarget = getTargetForDate(
+        dateStr,
+        target,
+        targetHistory,
+        firstEntryDate,
+        todayStr
+      );
+      const dayProgress = progressToday(dayTarget ?? target, entries, dateStr);
+      const value =
+        unit === 'time'
+          ? dayProgress.completedMinutes
+          : unit === 'maala'
+            ? dayProgress.completedMaalas
+            : dayProgress.completedNaam;
+      const hasApproxNaam = unit !== 'time' && dayProgress.hasApproxNaam;
+      const metTarget = Boolean(dayTarget && dayProgress.rawRatio >= 1);
+
+      bars.push({
+        key: dateStr,
+        label: WEEKDAY_SHORT_LABELS[i],
+        value,
+        hasApproxNaam,
+        metTarget,
+        startDate: dateStr,
+      });
+    }
+  } else if (range === 'month') {
+    const year = anchorDate.getFullYear();
+    const month = anchorDate.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = getLocalDateString(new Date(year, month, day));
+      const dayTarget = getTargetForDate(
+        dateStr,
+        target,
+        targetHistory,
+        firstEntryDate,
+        todayStr
+      );
+      const dayProgress = progressToday(dayTarget ?? target, entries, dateStr);
+      const value =
+        unit === 'time'
+          ? dayProgress.completedMinutes
+          : unit === 'maala'
+            ? dayProgress.completedMaalas
+            : dayProgress.completedNaam;
+      const hasApproxNaam = unit !== 'time' && dayProgress.hasApproxNaam;
+      const metTarget = Boolean(dayTarget && dayProgress.rawRatio >= 1);
+
+      bars.push({
+        key: dateStr,
+        label: String(day),
+        value,
+        hasApproxNaam,
+        metTarget,
+        startDate: dateStr,
+      });
+    }
+  } else {
+    const year = anchorDate.getFullYear();
+    for (let month = 0; month < 12; month++) {
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      let monthNaam = 0;
+      let monthMinutes = 0;
+      let monthApprox = false;
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = getLocalDateString(new Date(year, month, day));
+        const dayTarget = getTargetForDate(
+          dateStr,
+          target,
+          targetHistory,
+          firstEntryDate,
+          todayStr
+        );
+        const dayProgress = progressToday(dayTarget ?? target, entries, dateStr);
+        monthNaam += dayProgress.completedNaam;
+        monthMinutes += dayProgress.completedMinutes;
+        if (dayProgress.hasApproxNaam) monthApprox = true;
+      }
+
+      const value =
+        unit === 'time'
+          ? monthMinutes
+          : unit === 'maala'
+            ? naamToMaala(monthNaam)
+            : monthNaam;
+      const startDate = getLocalDateString(new Date(year, month, 1));
+
+      bars.push({
+        key: `${year}-${String(month + 1).padStart(2, '0')}`,
+        label: INSIGHTS_MONTH_NAMES[month],
+        value,
+        hasApproxNaam: unit !== 'time' && monthApprox,
+        metTarget: false,
+        startDate,
+      });
+    }
+  }
+
+  const maxValue = bars.reduce((max, b) => (b.value > max ? b.value : max), 0);
+  const hasApproxNaam = bars.some((b) => b.hasApproxNaam);
+
+  return {
+    range,
+    unit,
+    bars,
+    maxValue,
+    hasApproxNaam,
+  };
+}
+
+export interface PeriodTotalValue {
+  value: number;
+  hasApproxNaam: boolean;
+}
+
+export interface PeriodTotals {
+  unit: TargetUnit;
+  thisWeek: PeriodTotalValue;
+  thisMonth: PeriodTotalValue;
+  thisYear: PeriodTotalValue;
+  allTime: PeriodTotalValue;
+}
+
+/** Sum distinct days in [startDate..endDate] (or all dates) via progressToday. */
+function sumRangeInTargetUnit(
+  entries: BhaktiEntry[],
+  target: SadhanaTarget | null,
+  startDate: string | null,
+  endDate: string | null
+): PeriodTotalValue {
+  const unit: TargetUnit = target?.unit ?? 'naam';
+  const distinctDates = daysShowedUp(entries).filter((dateStr) => {
+    if (startDate && dateStr < startDate) return false;
+    if (endDate && dateStr > endDate) return false;
+    return true;
+  });
+
+  let totalNaam = 0;
+  let totalMinutes = 0;
+  let hasApprox = false;
+
+  for (const dateStr of distinctDates) {
+    const dayProgress = progressToday(target, entries, dateStr);
+    totalNaam += dayProgress.completedNaam;
+    totalMinutes += dayProgress.completedMinutes;
+    if (dayProgress.hasApproxNaam) hasApprox = true;
+  }
+
+  const value =
+    unit === 'time'
+      ? totalMinutes
+      : unit === 'maala'
+        ? naamToMaala(totalNaam)
+        : totalNaam;
+
+  return {
+    value,
+    hasApproxNaam: unit !== 'time' && hasApprox,
+  };
+}
+
+/**
+ * Calculate totals for this week (Mon-Sun), this month, this year, and all time
+ * in the user's target unit, reusing progressToday for consistency with the dashboard.
+ */
+export function periodTotals(
+  entries: BhaktiEntry[],
+  target: SadhanaTarget | null,
+  referenceDate: Date = new Date()
+): PeriodTotals {
+  const unit: TargetUnit = target?.unit ?? 'naam';
+
+  const monday = getMondayOfWeek(referenceDate);
+  const sunday = new Date(
+    monday.getFullYear(),
+    monday.getMonth(),
+    monday.getDate() + 6
+  );
+  const weekStart = getLocalDateString(monday);
+  const weekEnd = getLocalDateString(sunday);
+
+  const year = referenceDate.getFullYear();
+  const month = referenceDate.getMonth();
+  const monthStart = getLocalDateString(new Date(year, month, 1));
+  const monthEnd = getLocalDateString(new Date(year, month + 1, 0));
+
+  const yearStart = getLocalDateString(new Date(year, 0, 1));
+  const yearEnd = getLocalDateString(new Date(year, 11, 31));
+
+  return {
+    unit,
+    thisWeek: sumRangeInTargetUnit(entries, target, weekStart, weekEnd),
+    thisMonth: sumRangeInTargetUnit(entries, target, monthStart, monthEnd),
+    thisYear: sumRangeInTargetUnit(entries, target, yearStart, yearEnd),
+    allTime: sumRangeInTargetUnit(entries, target, null, null),
+  };
+}
+
+export const MILESTONE_DAYS = [1, 7, 15, 30, 60, 100, 200, 365, 500] as const;
+
+export type MilestoneStatus = 'reached' | 'next' | 'ahead';
+
+export interface MilestoneItem {
+  days: number;
+  status: MilestoneStatus;
+  remainingDays: number;
+}
+
+/**
+ * Evaluate each milestone [1, 7, 15, 30, 60, 100, 200, 365, 500] against total
+ * days showed up: 'reached', 'next' (first unreached, with days remaining), or 'ahead'.
+ */
+export function milestoneState(daysShowedUpCount: number): MilestoneItem[] {
+  let foundNext = false;
+
+  return MILESTONE_DAYS.map((days) => {
+    if (daysShowedUpCount >= days) {
+      return { days, status: 'reached', remainingDays: 0 };
+    }
+    if (!foundNext) {
+      foundNext = true;
+      return {
+        days,
+        status: 'next',
+        remainingDays: days - daysShowedUpCount,
+      };
+    }
+    return {
+      days,
+      status: 'ahead',
+      remainingDays: days - daysShowedUpCount,
+    };
+  });
+}

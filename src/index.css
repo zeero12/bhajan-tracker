@@ -58,6 +58,29 @@
   --color-typing-mismatch: var(--typing-mismatch);
   --color-typing-mismatch-bg: var(--typing-mismatch-bg);
 
+  --color-home-bg: var(--home-bg);
+  --color-home-card: var(--home-card);
+  --color-home-card-border: var(--home-card-border);
+  --color-home-muted: var(--home-muted);
+  --color-home-pink-text: var(--home-pink-text);
+  --color-home-progress-track: var(--home-progress-track);
+  --color-home-progress-fill: var(--home-progress-fill);
+  --color-home-cta-bg: var(--home-cta-bg);
+  --color-home-cta-fg: var(--home-cta-fg);
+  --color-home-entry-bg: var(--home-entry-bg);
+  --color-home-entry-border: var(--home-entry-border);
+  --color-home-divider: var(--home-divider);
+  --color-home-dot-active-bg: var(--home-dot-active-bg);
+  --color-home-dot-active-fg: var(--home-dot-active-fg);
+  --color-home-dot-inactive-bg: var(--home-dot-inactive-bg);
+  --color-home-dot-inactive-border: var(--home-dot-inactive-border);
+  --color-home-nav-bg: var(--home-nav-bg);
+  --color-home-nav-active: var(--home-nav-active);
+  --color-home-logo-bg: var(--home-logo-bg);
+  --color-home-logo-border: var(--home-logo-border);
+
+  --shadow-home-card: var(--home-card-shadow);
+  --shadow-home-cta: var(--home-cta-shadow);
   --shadow-card-3d: var(--card-3d-shadow);
   --shadow-icon-box: var(--icon-box-shadow);
   --shadow-elevated-card: var(--elevated-card-shadow);
@@ -114,6 +137,29 @@
 
     --typing-mismatch: #7A5C75;
     --typing-mismatch-bg: rgba(122, 92, 117, 0.14);
+
+    --home-bg: #FFF5ED;
+    --home-card: #FFFFFF;
+    --home-card-border: rgba(30, 27, 58, 0.08);
+    --home-card-shadow: 0 6px 20px rgba(30, 27, 58, 0.05);
+    --home-muted: #6B6A80;
+    --home-pink-text: #C26B84;
+    --home-progress-track: rgba(247, 182, 194, 0.26);
+    --home-progress-fill: #F7B6C2;
+    --home-cta-bg: #1E1B3A;
+    --home-cta-fg: #FFF5ED;
+    --home-cta-shadow: 0 6px 18px rgba(30, 27, 58, 0.16);
+    --home-entry-bg: rgba(255, 245, 237, 0.78);
+    --home-entry-border: rgba(30, 27, 58, 0.08);
+    --home-divider: rgba(30, 27, 58, 0.08);
+    --home-dot-active-bg: #1E1B3A;
+    --home-dot-active-fg: #FFF5ED;
+    --home-dot-inactive-bg: #FFF5ED;
+    --home-dot-inactive-border: rgba(30, 27, 58, 0.10);
+    --home-nav-bg: #FFF5ED;
+    --home-nav-active: #1E1B3A;
+    --home-logo-bg: rgba(247, 182, 194, 0.35);
+    --home-logo-border: rgba(247, 182, 194, 0.65);
 
     --card-3d-shadow: 0px 8px 22px rgba(30, 27, 58, 0.08), inset 0px 1px 1px rgba(255, 255, 255, 0.8);
     --icon-box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04), inset 0px 1px 1px rgba(255, 255, 255, 0.5);
@@ -179,6 +225,29 @@
     --typing-mismatch: #E2B8D8;
     --typing-mismatch-bg: rgba(226, 184, 216, 0.18);
 
+    --home-bg: #1E1B3A;
+    --home-card: #2A2650;
+    --home-card-border: rgba(255, 245, 237, 0.09);
+    --home-card-shadow: 0 8px 24px rgba(14, 11, 32, 0.28);
+    --home-muted: rgba(255, 245, 237, 0.64);
+    --home-pink-text: #F7B6C2;
+    --home-progress-track: rgba(107, 106, 128, 0.28);
+    --home-progress-fill: #F7B6C2;
+    --home-cta-bg: #F7B6C2;
+    --home-cta-fg: #1E1B3A;
+    --home-cta-shadow: 0 6px 18px rgba(247, 182, 194, 0.20);
+    --home-entry-bg: #1E1B3A;
+    --home-entry-border: rgba(255, 245, 237, 0.08);
+    --home-divider: rgba(255, 245, 237, 0.09);
+    --home-dot-active-bg: #F7B6C2;
+    --home-dot-active-fg: #1E1B3A;
+    --home-dot-inactive-bg: #1E1B3A;
+    --home-dot-inactive-border: rgba(255, 245, 237, 0.10);
+    --home-nav-bg: #1E1B3A;
+    --home-nav-active: #F7B6C2;
+    --home-logo-bg: rgba(255, 245, 237, 0.08);
+    --home-logo-border: rgba(247, 182, 194, 0.50);
+
     --card-3d-shadow: 0px 8px 22px rgba(0, 0, 0, 0.3), inset 0px 1px 1px rgba(255, 255, 255, 0.1);
     --icon-box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.2), inset 0px 1px 1px rgba(255, 255, 255, 0.1);
     --elevated-card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
@@ -226,6 +295,29 @@
     --color-typing-mismatch: var(--typing-mismatch);
     --color-typing-mismatch-bg: var(--typing-mismatch-bg);
 
+    --color-home-bg: var(--home-bg);
+    --color-home-card: var(--home-card);
+    --color-home-card-border: var(--home-card-border);
+    --color-home-muted: var(--home-muted);
+    --color-home-pink-text: var(--home-pink-text);
+    --color-home-progress-track: var(--home-progress-track);
+    --color-home-progress-fill: var(--home-progress-fill);
+    --color-home-cta-bg: var(--home-cta-bg);
+    --color-home-cta-fg: var(--home-cta-fg);
+    --color-home-entry-bg: var(--home-entry-bg);
+    --color-home-entry-border: var(--home-entry-border);
+    --color-home-divider: var(--home-divider);
+    --color-home-dot-active-bg: var(--home-dot-active-bg);
+    --color-home-dot-active-fg: var(--home-dot-active-fg);
+    --color-home-dot-inactive-bg: var(--home-dot-inactive-bg);
+    --color-home-dot-inactive-border: var(--home-dot-inactive-border);
+    --color-home-nav-bg: var(--home-nav-bg);
+    --color-home-nav-active: var(--home-nav-active);
+    --color-home-logo-bg: var(--home-logo-bg);
+    --color-home-logo-border: var(--home-logo-border);
+
+    --shadow-home-card: var(--home-card-shadow);
+    --shadow-home-cta: var(--home-cta-shadow);
     --shadow-card-3d: var(--card-3d-shadow);
     --shadow-icon-box: var(--icon-box-shadow);
     --shadow-elevated-card: var(--elevated-card-shadow);
@@ -238,5 +330,21 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-weight: 600;
+  }
+
+  .brand-logo-light {
+    display: block;
+  }
+
+  .brand-logo-dark {
+    display: none;
+  }
+
+  .dark .brand-logo-light {
+    display: none;
+  }
+
+  .dark .brand-logo-dark {
+    display: block;
   }
 }

@@ -168,11 +168,11 @@ export function YearlyGrid({
       onMouseLeave={() => {
         setHoveredCell((prev) => (prev?.pinned ? prev : null));
       }}
-      className="mx-6 mb-3.5 p-5 rounded-[24px] border border-border border-b-[6px] border-b-border-card-b bg-card shadow-elevated-card shrink-0 relative"
+      className="mx-5 mb-3.5 p-4 rounded-[20px] border border-home-card-border bg-home-card shadow-home-card shrink-0 relative"
     >
       {/* Header Row with Year Switcher */}
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-home-muted">
           {STRINGS.yearHeatmap.title}
         </h2>
 
@@ -181,18 +181,18 @@ export function YearlyGrid({
             type="button"
             onClick={() => setSelectedYear((y) => y - 1)}
             aria-label={STRINGS.yearHeatmap.prevYearAria}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-border bg-background text-foreground flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-home-entry-border bg-home-entry-bg text-foreground flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
           >
             <ChevronLeft size={16} />
           </button>
-          <span className="min-w-[48px] text-center text-sm font-bold text-foreground tabular-nums">
+          <span className="min-w-[48px] text-center text-sm font-semibold text-foreground tabular-nums">
             {selectedYear}
           </span>
           <button
             type="button"
             onClick={() => setSelectedYear((y) => y + 1)}
             aria-label={STRINGS.yearHeatmap.nextYearAria}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-border bg-background text-foreground flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-home-entry-border bg-home-entry-bg text-foreground flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
           >
             <ChevronRight size={16} />
           </button>

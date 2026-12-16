@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Home, Sliders, Edit3, Minus, Plus, X, Sparkles, Calendar, BarChart2 } from 'lucide-react';
+import { Home, SlidersHorizontal, Edit3, Minus, Plus, X, Calendar, BarChart2 } from 'lucide-react';
 import {
   BhaktiEntry,
   LogMethod,
@@ -65,29 +65,35 @@ function AppHeader({
   rightSlot?: React.ReactNode;
 }) {
   return (
-    <div className="px-6 pt-4 pb-3 shrink-0">
+    <div className="px-5 pt-3.5 pb-2.5 shrink-0">
       <div className="flex items-center justify-between gap-2 h-11">
         <button
           type="button"
           onClick={onSettingsClick}
           aria-label={STRINGS.home.settingsLabel}
-          className="min-w-[44px] min-h-[44px] -ml-2 rounded-xl text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer shrink-0"
+          className="min-w-[44px] min-h-[44px] -ml-2.5 rounded-xl text-foreground/75 hover:text-foreground flex items-center justify-center cursor-pointer shrink-0 transition-colors"
         >
-          <Sliders size={20} className="rotate-90" />
+          <SlidersHorizontal size={19} />
         </button>
 
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-full border-2 flex items-center justify-center border-badge-ring-border bg-badge-ring-bg shrink-0">
-            <Sparkles size={14} className="text-primary" />
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-full border border-home-logo-border bg-home-logo-bg flex items-center justify-center overflow-hidden p-0.5 shrink-0">
+            <img
+              src="/logos/logo-light.png"
+              alt=""
+              aria-hidden="true"
+              className="w-full h-full object-contain brand-logo-light"
+            />
+            <img
+              src="/logos/logo-dark.png"
+              alt=""
+              aria-hidden="true"
+              className="w-full h-full object-contain brand-logo-dark"
+            />
           </div>
-          <div className="flex items-baseline truncate">
-            <span className="text-base font-bold tracking-tight text-foreground">
-              {STRINGS.home.brandFirst}
-            </span>
-            <span className="text-base font-light tracking-wide ml-1 text-foreground/75">
-              {STRINGS.home.brandSecond}
-            </span>
-          </div>
+          <span className="text-[15px] font-semibold tracking-tight text-foreground truncate">
+            {STRINGS.home.brandFirst} {STRINGS.home.brandSecond}
+          </span>
         </div>
 
         {rightSlot ?? <div className="w-11 shrink-0" aria-hidden="true" />}
@@ -506,7 +512,7 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-background relative overflow-hidden pb-16">
+    <div className="flex flex-col h-full bg-home-bg relative overflow-hidden pb-16">
       <AnimatePresence>
         {activeMainTab === 'naam_jap' && (
           <motion.div
@@ -554,7 +560,7 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
 
       {/* Main Scrollable Dashboard */}
       <div
-        className={`flex-1 flex flex-col overflow-y-auto pb-6 ${
+        className={`flex-1 flex flex-col overflow-y-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
           activeMainTab !== 'home' ? 'pointer-events-none' : ''
         }`}
       >
@@ -566,27 +572,27 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
               type="button"
               onClick={() => setShowInsights(true)}
               aria-label={STRINGS.insights.entryAria}
-              className="min-w-[44px] min-h-[44px] -mr-2 px-2.5 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] -mr-2 px-1.5 rounded-xl text-xs font-medium text-foreground/85 hover:text-foreground flex items-center justify-end gap-1.5 transition-colors cursor-pointer shrink-0"
             >
-              <BarChart2 size={14} />
+              <BarChart2 size={14} className="text-home-pink-text" />
               <span>{STRINGS.insights.entryButton}</span>
             </button>
           }
         />
 
         {/* 2. Progress Card */}
-        <div className="mx-6 mb-3.5 p-5 rounded-[24px] border border-border border-b-[6px] border-b-border-card-b bg-card shadow-elevated-card shrink-0">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="mx-5 mb-3.5 p-4 rounded-[20px] border border-home-card-border bg-home-card shadow-home-card shrink-0">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-home-muted">
               {STRINGS.home.progressTitle}
             </span>
             <button
               type="button"
               onClick={openTargetSheet}
               aria-label={STRINGS.home.editTargetAria}
-              className="min-h-[44px] -my-2 px-2.5 -mr-2 rounded-xl text-xs font-semibold text-primary flex items-center gap-1.5 hover:bg-primary/10 transition-colors cursor-pointer"
+              className="min-h-[44px] -my-2.5 px-1.5 -mr-1.5 rounded-xl text-xs font-medium text-home-pink-text flex items-center gap-1 hover:opacity-80 transition-opacity cursor-pointer"
             >
-              <Edit3 size={13} />
+              <Edit3 size={12} />
               <span>
                 {target
                   ? STRINGS.home.editTargetAction
@@ -601,32 +607,36 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
               onClick={openTargetSheet}
               className="w-full text-left cursor-pointer group"
             >
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-3xl font-bold text-foreground tracking-tight">
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-[28px] leading-none font-bold text-foreground tracking-tight">
                   {summary.bigCurrent}
                 </span>
-                <span className="text-sm font-medium text-muted-foreground">
+                <span className="text-[13px] font-normal text-home-muted">
                   / {summary.targetLabel}
                 </span>
                 {summary.subLine && (
-                  <span className="text-xs text-muted-foreground ml-auto">
+                  <span className="text-xs text-home-muted ml-auto">
                     {summary.subLine}
                   </span>
                 )}
               </div>
 
-              <div className="mt-3 h-2.5 w-full rounded-full overflow-hidden bg-progress-track">
+              <div className="mt-3 h-2 w-full rounded-full overflow-hidden bg-home-progress-track">
                 <div
-                  className="h-full rounded-full bg-primary transition-all duration-500"
+                  className={`h-full rounded-full bg-home-progress-fill transition-all duration-500 ${
+                    progress.completedNaam > 0 || progress.completedMinutes > 0
+                      ? 'min-w-[10px]'
+                      : ''
+                  }`}
                   style={{ width: `${progress.percent}%` }}
                 />
               </div>
 
-              <p className="mt-2.5 text-xs font-medium text-muted-foreground leading-relaxed">
+              <p className="mt-2.5 text-xs font-normal text-home-muted leading-relaxed">
                 {summary.message}
               </p>
               {progress.hasApproxNaam && (
-                <p className="mt-1 text-[11px] text-muted-foreground/80">
+                <p className="mt-1 text-[11px] text-home-muted">
                   {STRINGS.home.approxSymbolNote}
                 </p>
               )}
@@ -640,44 +650,44 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
               <p className="text-base font-semibold text-foreground">
                 {STRINGS.home.noTargetTitle}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-xs text-home-muted mt-1">
                 {STRINGS.home.breakdownEmpty}
               </p>
             </button>
           )}
         </div>
 
-        {/* 3. Primary Log Naam Jap Button (Always Visible Above the Fold) */}
-        <div className="mx-6 mb-4 shrink-0">
+        {/* 3. Primary Log Naam Jap Button */}
+        <div className="mx-5 mb-3.5 shrink-0">
           <button
             type="button"
             onClick={openLogSheet}
-            className="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-primary text-white font-semibold text-base shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform flex items-center justify-center gap-2.5 cursor-pointer"
+            className="w-full min-h-[50px] py-3 px-6 rounded-full bg-home-cta-bg text-home-cta-fg font-semibold text-sm shadow-home-cta active:scale-[0.98] transition-transform flex items-center justify-center gap-2.5 cursor-pointer"
           >
-            <RosaryIcon size={20} />
+            <RosaryIcon size={18} />
             <span>{STRINGS.home.logButton}</span>
           </button>
         </div>
 
         {/* 4. Today's Breakdown */}
-        <div className="mx-6 mb-3.5 p-5 rounded-[24px] border border-border border-b-[6px] border-b-border-card-b bg-card shadow-elevated-card shrink-0">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="mx-5 mb-3.5 p-4 rounded-[20px] border border-home-card-border bg-home-card shadow-home-card shrink-0">
+          <div className="flex items-start justify-between gap-3 mb-2.5">
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-home-muted leading-snug max-w-[115px]">
               {STRINGS.home.breakdownTitle}
             </h2>
             {breakdown.groups.length > 0 && (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[11px] text-home-muted text-right leading-snug max-w-[165px]">
                 {STRINGS.logging.breakdownTapHint}
               </span>
             )}
           </div>
 
           {breakdown.groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-home-muted">
               {STRINGS.home.breakdownEmpty}
             </p>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3.5">
               {breakdown.groups.map((group) => {
                 const subtotalText =
                   group.method === 'counter'
@@ -691,33 +701,35 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
                         }`;
 
                 return (
-                  <div key={group.method} className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-                      <span>{STRINGS.logging.methods[group.method]}</span>
-                      <span className="text-muted-foreground font-medium">
+                  <div key={group.method} className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between text-[13px]">
+                      <span className="font-semibold text-foreground">
+                        {STRINGS.logging.methods[group.method]}
+                      </span>
+                      <span className="text-xs text-home-muted font-normal">
                         {STRINGS.logging.breakdownSubtotal}: {subtotalText}
                       </span>
                     </div>
 
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-col gap-2">
                       {group.entries.map((entry) => (
                         <button
                           key={entry.id}
                           type="button"
                           onClick={() => openEditEntry(entry)}
-                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-background border border-border/70 flex items-center justify-between gap-3 text-left hover:border-primary/40 transition-colors cursor-pointer"
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-home-entry-bg border border-home-entry-border flex items-center justify-between gap-3 text-left hover:border-home-pink-text/50 transition-colors cursor-pointer"
                         >
-                          <span className="text-sm font-semibold text-foreground">
+                          <span className="text-[13px] font-semibold text-foreground">
                             {formatEntrySummary(entry)}
                           </span>
-                          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-2 text-xs text-home-muted">
                             {entry.method === 'maala' && (
                               <span>
                                 {formatNumber(naamEquivalent(entry))}{' '}
                                 {STRINGS.home.unitNames.naam}
                               </span>
                             )}
-                            <Edit3 size={13} />
+                            <Edit3 size={14} />
                           </span>
                         </button>
                       ))}
@@ -726,11 +738,11 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
                 );
               })}
 
-              <div className="pt-3 border-t border-border flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="pt-3 border-t border-home-divider flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-home-muted">
                   {STRINGS.logging.breakdownTotal}
                 </span>
-                <span className="text-sm font-bold text-foreground">
+                <span className="text-[13px] font-semibold text-foreground">
                   {breakdown.hasApproxNaam ? '~' : ''}
                   {formatNumber(breakdown.totalMaalas)}{' '}
                   {breakdown.totalMaalas === 1
@@ -747,27 +759,24 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
           )}
         </div>
 
-        {/* 5. This Week (Seven Neutral Mon-Sun Dots) */}
-        <div className="mx-6 mb-3.5 p-5 rounded-[24px] border border-border border-b-[6px] border-b-border-card-b bg-card shadow-elevated-card shrink-0">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3.5">
+        {/* 5. This Week (Seven Circular Mon-Sun Indicators) */}
+        <div className="mx-5 mb-3.5 p-4 rounded-[20px] border border-home-card-border bg-home-card shadow-home-card shrink-0">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-home-muted mb-3">
             {STRINGS.home.weekTitle}
           </h2>
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-7 gap-2 justify-items-center">
             {week.map((day) => (
-              <div key={day.date} className="flex flex-col items-center gap-1.5">
-                <div
-                  title={day.label}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
-                    day.showedUp
-                      ? 'bg-primary text-white'
-                      : 'bg-background border border-border text-muted-foreground'
-                  } ${day.isToday ? 'ring-2 ring-primary/30' : ''}`}
-                >
-                  {day.shortLabel}
-                </div>
-                <span className="text-[10px] font-medium text-muted-foreground">
-                  {day.label}
-                </span>
+              <div
+                key={day.date}
+                title={day.label}
+                aria-label={`${day.label}: ${day.showedUp ? 'active' : 'none'}`}
+                className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
+                  day.showedUp
+                    ? 'bg-home-dot-active-bg text-home-dot-active-fg'
+                    : 'bg-home-dot-inactive-bg border border-home-dot-inactive-border text-home-muted'
+                }`}
+              >
+                {day.shortLabel}
               </div>
             ))}
           </div>
@@ -781,8 +790,8 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
         />
 
         {/* 7. Lifetime Total */}
-        <div className="mx-6 mb-4 p-5 rounded-[24px] border border-border border-b-[6px] border-b-border-card-b bg-card shadow-elevated-card shrink-0">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+        <div className="mx-5 mb-4 p-4 rounded-[20px] border border-home-card-border bg-home-card shadow-home-card shrink-0">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-home-muted mb-3">
             {STRINGS.home.lifetimeTitle}
           </h2>
           <div className="flex items-baseline gap-6 flex-wrap">
@@ -791,7 +800,7 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
                 {lifetime.hasApproximateCounts ? '~' : ''}
                 {formatNumber(lifetime.maalas)}
               </div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs text-home-muted">
                 {STRINGS.home.lifetimeMaalasLabel}
               </div>
             </div>
@@ -800,7 +809,7 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
                 {lifetime.hasApproximateCounts ? '~' : ''}
                 {formatNumber(lifetime.naam)}
               </div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs text-home-muted">
                 {STRINGS.home.lifetimeNaamLabel}
               </div>
             </div>
@@ -809,14 +818,14 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
                 <div className="text-xl font-bold text-foreground">
                   {formatDuration(lifetime.timeMinutes)}
                 </div>
-                <div className="text-xs text-muted-foreground">
+                <div className="text-xs text-home-muted">
                   {STRINGS.home.lifetimeTimeLabel}
                 </div>
               </div>
             )}
           </div>
           {lifetime.hasApproximateCounts && (
-            <p className="mt-2.5 text-[11px] text-muted-foreground">
+            <p className="mt-2.5 text-[11px] text-home-muted">
               {STRINGS.home.lifetimeApproxNote}
             </p>
           )}
@@ -854,18 +863,18 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
       </AnimatePresence>
 
       {/* Bottom Navigation: Home | Naam Jap */}
-      <div className="absolute bottom-0 left-0 right-0 h-16 border-t border-border/30 bg-background/85 backdrop-blur-md flex z-40">
+      <div className="absolute bottom-0 left-0 right-0 h-16 border-t border-home-divider bg-home-nav-bg flex z-40">
         <button
           type="button"
           onClick={() => handleSwitchMainTab('home')}
           className={`flex-1 min-h-[44px] flex flex-col items-center justify-center gap-1 h-full border-t-2 cursor-pointer transition-colors ${
             activeMainTab === 'home'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-muted-foreground opacity-60'
+              ? 'border-home-nav-active text-home-nav-active'
+              : 'border-transparent text-home-muted'
           }`}
         >
-          <Home size={20} />
-          <span className="text-xs font-bold uppercase tracking-tighter">
+          <Home size={19} />
+          <span className="text-[11px] font-medium">
             {STRINGS.home.navHome}
           </span>
         </button>
@@ -875,12 +884,12 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
           onClick={() => handleSwitchMainTab('naam_jap')}
           className={`flex-1 min-h-[44px] flex flex-col items-center justify-center gap-1 h-full border-t-2 cursor-pointer transition-colors ${
             activeMainTab === 'naam_jap'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-muted-foreground opacity-60'
+              ? 'border-home-nav-active text-home-nav-active'
+              : 'border-transparent text-home-muted'
           }`}
         >
-          <RosaryIcon size={20} />
-          <span className="text-xs font-bold uppercase tracking-tighter">
+          <RosaryIcon size={19} />
+          <span className="text-[11px] font-medium">
             {STRINGS.home.navNaamJap}
           </span>
         </button>

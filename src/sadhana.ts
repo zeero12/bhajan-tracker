@@ -1,5 +1,6 @@
 import {
   BhaktiEntry,
+  ChantSource,
   HeatmapLevel,
   InsightsCategory,
   LogMethod,
@@ -7,6 +8,11 @@ import {
   TargetHistoryItem,
   TargetUnit,
 } from './types';
+import {
+  CUSTOM_MANTRA_STORAGE_KEY,
+  DEFAULT_MANTRA_ID,
+  SELECTED_MANTRA_STORAGE_KEY,
+} from './mantras';
 
 export const NAAM_PER_MAALA = 108;
 export const TARGET_STORAGE_KEY = 'bhakti_target';
@@ -457,7 +463,10 @@ export function loadEntries(): BhaktiEntry[] {
         typeof item.date === 'string' &&
         (item.method === 'maala' || item.method === 'counter' || item.method === 'time') &&
         typeof item.value === 'number' &&
-        Number.isFinite(item.value)
+        Number.isFinite(item.value) &&
+        (item.source === undefined ||
+          item.source === 'tap' ||
+          item.source === 'type')
     );
   } catch {
     return [];
@@ -1269,4 +1278,159 @@ export function milestoneState(daysShowedUpCount: number): MilestoneItem[] {
       remainingDays: days - daysShowedUpCount,
     };
   });
+}
+
+/** Read selected mantra ID from localStorage (defaults to 'hare-krishna'). */
+export function loadSelectedMantraId(): string {
+  try {
+    const saved = localStorage.getItem(SELECTED_MANTRA_STORAGE_KEY);
+    return saved && saved.trim() ? saved : DEFAULT_MANTRA_ID;
+  } catch {
+    return DEFAULT_MANTRA_ID;
+  }
+}
+
+/** Save selected mantra ID to localStorage. */
+export function saveSelectedMantraId(mantraId: string): void {
+  localStorage.setItem(SELECTED_MANTRA_STORAGE_KEY, mantraId);
+}
+
+/** Read custom mantra text from localStorage (empty string if unset). */
+export function loadCustomMantra(): string {
+  try {
+    return localStorage.getItem(CUSTOM_MANTRA_STORAGE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Save custom mantra text to localStorage. */
+export function saveCustomMantra(text: string): void {
+  localStorage.setItem(CUSTOM_MANTRA_STORAGE_KEY, text);
+}
+
+export interface ActiveChantSession {
+  entryId: string;
+  date: string;
+  source: ChantSource;
+  count: number;
+  createdAt: string;
+}
+
+let activeSession: ActiveChantSession | null = null;
+
+function createSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `session-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+/** Persist or update the active session's entry in bhakti_entries when count > 0. */
+function persistSessionEntry(session: ActiveChantSession): void {
+  if (session.count <= 0) return;
+
+  const entries = loadEntries();
+  const nextEntry: BhaktiEntry = {
+    id: session.entryId,
+    date: session.date,
+    method: 'counter',
+    source: session.source,
+    value: session.count,
+    createdAt: session.createdAt,
+  };
+
+  const existingIndex = entries.findIndex((item) => item.id === session.entryId);
+  if (existingIndex >= 0) {
+    entries[existingIndex] = nextEntry;
+  } else {
+    entries.push(nextEntry);
+  }
+  saveEntries(entries);
+}
+
+/** Return a copy of the currently active Naam Jap session, or null. */
+export function getActiveSession(): ActiveChantSession | null {
+  return activeSession ? { ...activeSession } : null;
+}
+
+/**
+ * Start a new Naam Jap session in Tap or Type mode.
+ * Does not save anything to bhakti_entries while count is 0.
+ */
+export function startSession(
+  source: ChantSource,
+  now: Date = new Date()
+): ActiveChantSession {
+  activeSession = {
+    entryId: createSessionId(),
+    date: getLocalDateString(now),
+    source,
+    count: 0,
+    createdAt: now.toISOString(),
+  };
+  return { ...activeSession };
+}
+
+/**
+ * Add `count` naam to the active session and save/update its entry when count > 0.
+ * - Starts a session automatically if none is active.
+ * - If local midnight passed since the session started, closes the old session on its
+ *   original start date and begins a fresh session for the new day.
+ */
+export function addToSession(
+  count: number,
+  source: ChantSource = activeSession?.source ?? 'tap',
+  now: Date = new Date()
+): ActiveChantSession {
+  const currentDate = getLocalDateString(now);
+
+  if (!activeSession) {
+    startSession(source, now);
+  } else if (activeSession.date !== currentDate) {
+    // Midnight passed: preserve previous day's entry and start a fresh session today
+    if (activeSession.count > 0) {
+      persistSessionEntry(activeSession);
+    }
+    startSession(activeSession.source, now);
+  }
+
+  if (count > 0 && activeSession) {
+    activeSession = {
+      ...activeSession,
+      count: activeSession.count + count,
+    };
+    persistSessionEntry(activeSession);
+  }
+
+  return { ...activeSession! };
+}
+
+/**
+ * Finalize and save the active session (if count > 0), then clear active session state.
+ * A zero-count session is never saved.
+ */
+export function endSession(): ActiveChantSession | null {
+  if (!activeSession) return null;
+  const finished = { ...activeSession };
+  if (finished.count > 0) {
+    persistSessionEntry(finished);
+  }
+  activeSession = null;
+  return finished.count > 0 ? finished : null;
+}
+
+/**
+ * Remove only the current active session's entry from bhakti_entries (if saved)
+ * and reset the active session.
+ */
+export function clearSession(): void {
+  if (!activeSession) return;
+  const targetId = activeSession.entryId;
+  const entries = loadEntries();
+  const filtered = entries.filter((item) => item.id !== targetId);
+  if (filtered.length !== entries.length) {
+    saveEntries(filtered);
+  }
+  activeSession = null;
 }

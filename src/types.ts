@@ -43,6 +43,8 @@ export interface SadhanaTarget {
 
 export type LogMethod = 'maala' | 'counter' | 'time';
 
+export type ChantSource = 'tap' | 'type';
+
 export type InsightsCategory = 'maala' | 'counter' | 'inapp' | 'time' | 'typing';
 
 export interface BhaktiEntry {
@@ -52,11 +54,21 @@ export interface BhaktiEntry {
   method: LogMethod;
   /** Optional specific practice category (e.g. 'inapp' or 'typing') without changing storage format. */
   category?: InsightsCategory;
+  /** Optional source when logged from the Naam Jap screen ('tap' or 'type'). */
+  source?: ChantSource;
   /** Maalas, counter clicks, or minutes depending on method. */
   value: number;
   /** Optional approximate naam count for time entries only. */
   approxNaam?: number;
   createdAt: string;
+}
+
+export interface MantraDefinition {
+  id: string;
+  name: string;
+  lines: string[];
+  /** Number of times the mantra appears on one typing screen. */
+  screenRepeat: number;
 }
 
 export interface TargetHistoryItem {

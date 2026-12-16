@@ -21,11 +21,13 @@ import {
   loadSelectedMantraId,
   loadTarget,
   progressToday,
+  saveCustomMantra,
   saveSelectedMantraId,
   startSession,
   todayBreakdown,
 } from '../sadhana';
 import { STRINGS } from '../strings';
+import { CustomMantraDialog } from './CustomMantraDialog';
 
 const BHAKTI_DATA_UPDATED_EVENT = 'bhakti-data-updated';
 const MALA_SIZE = 108;
@@ -186,11 +188,14 @@ export function NaamJapScreen({
   const malaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [confirmClear, setConfirmClear] = useState(false);
-  const [customNoteVisible, setCustomNoteVisible] = useState(false);
+  const [isCustomDialogOpen, setIsCustomDialogOpen] = useState(false);
+  const [isDarkTheme, setIsDarkTheme] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     headline: string;
     progressLine: string | null;
   } | null>(null);
+
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   // Stage 4 Type mode state
   const [typedRaw, setTypedRaw] = useState('');
@@ -340,21 +345,37 @@ export function NaamJapScreen({
     setSessionCount(0);
     setConfirmClear(false);
     setStatusMessage(null);
-    setCustomNoteVisible(false);
     window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
   };
 
   const handleSelectMantra = (mantraId: string) => {
-    if (mantraId === 'custom' && !customText.trim()) {
+    if (mantraId === 'custom') {
       setIsMantraOpen(false);
-      setCustomNoteVisible(true);
+      setIsDarkTheme(Boolean(rootRef.current?.closest('.dark')));
+      setIsCustomDialogOpen(true);
       return;
     }
 
     saveSelectedMantraId(mantraId);
     setSelectedMantraId(mantraId);
     setIsMantraOpen(false);
-    setCustomNoteVisible(false);
+    setConfirmClear(false);
+    setStatusMessage(null);
+    resetTypingScreen(false);
+
+    endSession();
+    startSession(mode);
+    setSessionCount(0);
+    window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
+  };
+
+  const handleSaveCustomMantra = (normalizedText: string) => {
+    saveCustomMantra(normalizedText);
+    saveSelectedMantraId('custom');
+    setCustomText(normalizedText);
+    setSelectedMantraId('custom');
+    setIsCustomDialogOpen(false);
+    setIsMantraOpen(false);
     setConfirmClear(false);
     setStatusMessage(null);
     resetTypingScreen(false);
@@ -371,7 +392,6 @@ export function NaamJapScreen({
     setSessionCount(updated.count);
     setConfirmClear(false);
     setStatusMessage(null);
-    setCustomNoteVisible(false);
 
     if (
       Math.floor(updated.count / MALA_SIZE) > Math.floor(prevCount / MALA_SIZE)
@@ -416,7 +436,6 @@ export function NaamJapScreen({
     setTypedRaw(nextValue);
     setConfirmClear(false);
     setStatusMessage(null);
-    setCustomNoteVisible(false);
     syncCursorFromElement(el);
 
     if (composing) return;
@@ -536,7 +555,6 @@ export function NaamJapScreen({
     resetTypingScreen(false);
     setSessionCount(0);
     setConfirmClear(false);
-    setCustomNoteVisible(false);
 
     const progressLine = buildWarmProgressLine(loadTarget());
     setStatusMessage({
@@ -622,7 +640,10 @@ export function NaamJapScreen({
   const todayTotalApproxPrefix = breakdown.hasApproxNaam ? '~' : '';
 
   return (
-    <div className="h-full bg-background flex flex-col relative overflow-hidden">
+    <div
+      ref={rootRef}
+      className="h-full bg-background flex flex-col relative overflow-hidden"
+    >
       {/* Calm 3-second Mala Completion Overlay */}
       <AnimatePresence>
         {showMalaOverlay && (
@@ -771,12 +792,6 @@ export function NaamJapScreen({
                 </motion.div>
               )}
             </AnimatePresence>
-
-            {customNoteVisible && (
-              <p className="mt-2 px-3 py-2 rounded-xl bg-card border border-border text-xs text-muted-foreground">
-                {STRINGS.naamJap.customStageNote}
-              </p>
-            )}
           </div>
 
           {/* 3. Main Practice Area */}
@@ -1222,6 +1237,15 @@ export function NaamJapScreen({
           </p>
         </div>
       </div>
+
+      {/* Custom Mantra Bottom-Sheet Dialog (Portal) */}
+      <CustomMantraDialog
+        isOpen={isCustomDialogOpen}
+        initialValue={customText}
+        isDarkTheme={isDarkTheme}
+        onClose={() => setIsCustomDialogOpen(false)}
+        onSave={handleSaveCustomMantra}
+      />
     </div>
   );
 }

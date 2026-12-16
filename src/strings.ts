@@ -207,10 +207,6 @@ export const STRINGS = {
     mantraLabel: 'Mantra',
     mantraSelectorAria: 'Select mantra',
     mantraListAria: 'Available mantras',
-    customStageNote: 'Custom mantra editor arrives in a later step.',
-    typeStagePlaceholderTitle: 'Type Mode',
-    typeStagePlaceholderBody:
-      'Guided mantra typing will be added here in Stage 4.',
     tapHint: 'Tap to chant one naam',
     tapCircleAria: (mantraText: string) => `Chant ${mantraText}`,
     sessionCountLabel: (formattedCount: string) =>
@@ -249,6 +245,23 @@ export const STRINGS = {
       toNextMalaTitle: 'To next mala',
       toGoLabel: (formattedCount: string) => `${formattedCount} to go`,
       toGoSuffix: 'to go',
+    },
+    customDialog: {
+      title: 'Enter Your Custom Mantra',
+      subtitle:
+        'One word repeats 6 times. Several words repeat up to 3 times.',
+      closeAria: 'Close custom mantra dialog',
+      inputLabel: 'Custom mantra text',
+      inputPlaceholder: 'e.g. Om Namah Shivaya',
+      counter: (formattedLen: string) =>
+        `${formattedLen}/200. Letters and spaces only.`,
+      error: 'Letters and spaces only, 1 to 200 characters.',
+      previewHeading: 'Screen preview',
+      previewEmpty: 'Your screen preview will appear here.',
+      previewWorth: (formattedCount: string) =>
+        `Worth ${formattedCount} naam per screen`,
+      cancelButton: 'Cancel',
+      setButton: 'Set Mantra',
     },
   },
 } as const;

@@ -946,6 +946,13 @@ function resolveFilteredUnitAndTarget(
         target?.unit === 'time' ? target : { unit: 'time', value: 1 },
     };
   }
+  if (categories.length === 1 && categories[0] === 'maala') {
+    return {
+      unit: 'maala',
+      effectiveTarget:
+        target?.unit === 'time' ? { unit: 'maala', value: 1 } : target,
+    };
+  }
   const unit: TargetUnit = target?.unit === 'maala' ? 'maala' : 'naam';
   const effectiveTarget =
     target?.unit === 'time' ? { unit: 'naam' as TargetUnit, value: 1 } : target;
@@ -1126,10 +1133,10 @@ export interface PeriodTotals {
 function sumRangeInTargetUnit(
   entries: BhaktiEntry[],
   target: SadhanaTarget | null,
+  unit: TargetUnit,
   startDate: string | null,
   endDate: string | null
 ): PeriodTotalValue {
-  const unit: TargetUnit = target?.unit ?? 'naam';
   const distinctDates = daysShowedUp(entries).filter((dateStr) => {
     if (startDate && dateStr < startDate) return false;
     if (endDate && dateStr > endDate) return false;
@@ -1199,24 +1206,28 @@ export function periodTotals(
     thisWeek: sumRangeInTargetUnit(
       filteredEntries,
       effectiveTarget,
+      unit,
       weekStart,
       weekEnd
     ),
     thisMonth: sumRangeInTargetUnit(
       filteredEntries,
       effectiveTarget,
+      unit,
       monthStart,
       monthEnd
     ),
     thisYear: sumRangeInTargetUnit(
       filteredEntries,
       effectiveTarget,
+      unit,
       yearStart,
       yearEnd
     ),
     allTime: sumRangeInTargetUnit(
       filteredEntries,
       effectiveTarget,
+      unit,
       null,
       null
     ),

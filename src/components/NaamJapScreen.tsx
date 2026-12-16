@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Award, Check, ChevronDown, RotateCcw } from 'lucide-react';
-import { ChantSource, SadhanaTarget } from '../types';
+import { BhaktiEntry, ChantSource, SadhanaTarget } from '../types';
 import {
   CASE_INSENSITIVE_TYPING,
   getAllMantras,
@@ -21,6 +21,7 @@ import {
   progressToday,
   saveSelectedMantraId,
   startSession,
+  todayBreakdown,
 } from '../sadhana';
 import { STRINGS } from '../strings';
 
@@ -83,8 +84,14 @@ function buildWarmProgressLine(target: SadhanaTarget | null): string | null {
 
 export function NaamJapScreen({
   headerSlot,
+  target,
+  entries,
+  onOpenTargetSheet,
 }: {
   headerSlot: React.ReactNode;
+  target: SadhanaTarget | null;
+  entries: BhaktiEntry[];
+  onOpenTargetSheet: () => void;
 }) {
   const instanceId = useId();
   // Keep reference so TypeScript and Stage 4 share the single typing sensitivity toggle
@@ -255,7 +262,48 @@ export function NaamJapScreen({
   const intoMala = sessionCount % MALA_SIZE;
   const completedSessionMaalas = Math.floor(sessionCount / MALA_SIZE);
   const malaPercent = Math.min(100, Math.round((intoMala / MALA_SIZE) * 100));
+  const toNextMala = MALA_SIZE - intoMala;
   const circleDisplayText = selectedMantra.singleNaamText;
+
+  const todayProgress = useMemo(
+    () => progressToday(target, entries),
+    [target, entries]
+  );
+  const breakdown = useMemo(() => todayBreakdown(entries), [entries]);
+
+  const progressCardDisplay = useMemo(() => {
+    if (!target) return null;
+    if (target.unit === 'time') {
+      return {
+        current: formatDuration(todayProgress.completedMinutes),
+        targetLabel: formatDuration(target.value),
+        percent: todayProgress.percent,
+      };
+    }
+    const approxPrefix = todayProgress.hasApproxNaam ? '~' : '';
+    if (target.unit === 'maala') {
+      const unitWord =
+        target.value === 1
+          ? STRINGS.home.unitNames.maalaSingular
+          : STRINGS.home.unitNames.maalaPlural;
+      return {
+        current: `${approxPrefix}${formatNumber(todayProgress.completedMaalas)}`,
+        targetLabel: `${formatNumber(target.value)} ${unitWord}`,
+        percent: todayProgress.percent,
+      };
+    }
+    return {
+      current: `${approxPrefix}${formatNumber(todayProgress.completedNaam)}`,
+      targetLabel: `${formatNumber(target.value)} ${STRINGS.home.unitNames.naam}`,
+      percent: todayProgress.percent,
+    };
+  }, [target, todayProgress]);
+
+  const todayTotalMaalasUnit =
+    breakdown.totalMaalas === 1
+      ? STRINGS.home.unitNames.maalaSingular
+      : STRINGS.home.unitNames.maalaPlural;
+  const todayTotalApproxPrefix = breakdown.hasApproxNaam ? '~' : '';
 
   return (
     <div className="h-full bg-background flex flex-col relative overflow-hidden">
@@ -558,6 +606,122 @@ export function NaamJapScreen({
               </p>
             </div>
           )}
+
+          {/* 4. Today Stats Cards (2x2 Grid) */}
+          <div
+            role="region"
+            aria-label={STRINGS.naamJap.stats.gridAria}
+            className="grid grid-cols-2 gap-3 pt-1"
+          >
+            {/* Card 1: Today's progress (opens dashboard's target sheet) */}
+            <button
+              type="button"
+              onClick={onOpenTargetSheet}
+              aria-label={STRINGS.home.editTargetAria}
+              className="aspect-square min-h-[44px] rounded-2xl border border-border bg-card shadow-elevated-card p-3.5 flex flex-col justify-between text-left hover:border-primary/40 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground leading-tight">
+                {STRINGS.naamJap.stats.todayProgressTitle}
+              </span>
+
+              {progressCardDisplay ? (
+                <div className="flex flex-col gap-2 w-full">
+                  <div>
+                    <div className="font-serif font-semibold text-2xl tracking-tight text-foreground leading-none truncate">
+                      {progressCardDisplay.current}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-1 truncate">
+                      / {progressCardDisplay.targetLabel}
+                    </div>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-progress-track ring-1 ring-inset ring-border/40 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all duration-300"
+                      style={{ width: `${progressCardDisplay.percent}%` }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  <span className="font-serif font-semibold text-base tracking-tight text-foreground">
+                    {STRINGS.home.noTargetTitle}
+                  </span>
+                  <span className="text-xs font-semibold text-primary">
+                    {STRINGS.home.noTargetAction}
+                  </span>
+                </div>
+              )}
+            </button>
+
+            {/* Card 2: Today's total (maalas and naam combined) */}
+            <div className="aspect-square rounded-2xl border border-border bg-card shadow-elevated-card p-3.5 flex flex-col justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground leading-tight">
+                {STRINGS.naamJap.stats.todayTotalTitle}
+              </span>
+
+              <div>
+                <div className="flex items-baseline gap-1 flex-wrap">
+                  <span className="font-serif font-semibold text-2xl tracking-tight text-foreground leading-none">
+                    {todayTotalApproxPrefix}
+                    {formatNumber(breakdown.totalMaalas)}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {todayTotalMaalasUnit}
+                  </span>
+                </div>
+                <div className="text-xs font-medium text-muted-foreground mt-1.5 truncate">
+                  {todayTotalApproxPrefix}
+                  {formatNumber(breakdown.totalNaam)}{' '}
+                  {STRINGS.home.unitNames.naam}
+                </div>
+              </div>
+            </div>
+
+            {/* Card 3: This session */}
+            <div className="aspect-square rounded-2xl border border-border bg-card shadow-elevated-card p-3.5 flex flex-col justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground leading-tight">
+                {STRINGS.naamJap.stats.thisSessionTitle}
+              </span>
+
+              <div>
+                <div className="font-serif font-semibold text-2xl tracking-tight text-foreground leading-none">
+                  {formatNumber(sessionCount)}
+                </div>
+                <div className="text-xs text-muted-foreground mt-1.5">
+                  {STRINGS.home.unitNames.naam}
+                </div>
+              </div>
+            </div>
+
+            {/* Card 4: To next mala */}
+            <div
+              aria-label={`${STRINGS.naamJap.stats.toNextMalaTitle}: ${STRINGS.naamJap.stats.toGoLabel(
+                formatNumber(toNextMala)
+              )}`}
+              className="aspect-square rounded-2xl border border-border bg-card shadow-elevated-card p-3.5 flex flex-col justify-between"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground leading-tight">
+                {STRINGS.naamJap.stats.toNextMalaTitle}
+              </span>
+
+              <div>
+                <div className="flex items-baseline gap-1.5 flex-wrap">
+                  <span className="font-serif font-semibold text-2xl tracking-tight text-foreground leading-none">
+                    {formatNumber(toNextMala)}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {STRINGS.naamJap.stats.toGoSuffix}
+                  </span>
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-1.5">
+                  {STRINGS.naamJap.malaProgress(
+                    formatNumber(intoMala),
+                    formatNumber(MALA_SIZE)
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
 
           {/* Devotion Caption */}
           <p className="text-xs text-muted-foreground text-center leading-relaxed pt-1 pb-2">

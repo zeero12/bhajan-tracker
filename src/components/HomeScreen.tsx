@@ -519,6 +519,9 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
               headerSlot={
                 <AppHeader onSettingsClick={() => setShowSettings(true)} />
               }
+              target={target}
+              entries={entries}
+              onOpenTargetSheet={openTargetSheet}
             />
           </motion.div>
         )}

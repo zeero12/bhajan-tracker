@@ -231,5 +231,14 @@ export const STRINGS = {
     emptyFinishStatus: 'Ready whenever you wish to begin.',
     clearedStatus: 'Session cleared.',
     caption: 'Chant with devotion. Each mala brings you closer to spiritual peace.',
+    stats: {
+      gridAria: "Today's Naam Jap summary",
+      todayProgressTitle: "Today's progress",
+      todayTotalTitle: "Today's total",
+      thisSessionTitle: 'This session',
+      toNextMalaTitle: 'To next mala',
+      toGoLabel: (formattedCount: string) => `${formattedCount} to go`,
+      toGoSuffix: 'to go',
+    },
   },
 } as const;

@@ -55,6 +55,9 @@
   --color-heatmap-3: var(--heatmap-3);
   --color-heatmap-3-border: var(--heatmap-3-border);
 
+  --color-typing-mismatch: var(--typing-mismatch);
+  --color-typing-mismatch-bg: var(--typing-mismatch-bg);
+
   --shadow-card-3d: var(--card-3d-shadow);
   --shadow-icon-box: var(--icon-box-shadow);
   --shadow-elevated-card: var(--elevated-card-shadow);
@@ -108,6 +111,9 @@
     --heatmap-2-border: #4B41A0;
     --heatmap-3: #1B1638;
     --heatmap-3-border: #120E28;
+
+    --typing-mismatch: #7A5C75;
+    --typing-mismatch-bg: rgba(122, 92, 117, 0.14);
 
     --card-3d-shadow: 0px 8px 22px rgba(30, 27, 58, 0.08), inset 0px 1px 1px rgba(255, 255, 255, 0.8);
     --icon-box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04), inset 0px 1px 1px rgba(255, 255, 255, 0.5);
@@ -170,6 +176,9 @@
     --heatmap-3: #FFE6F3;
     --heatmap-3-border: #FFFFFF;
 
+    --typing-mismatch: #E2B8D8;
+    --typing-mismatch-bg: rgba(226, 184, 216, 0.18);
+
     --card-3d-shadow: 0px 8px 22px rgba(0, 0, 0, 0.3), inset 0px 1px 1px rgba(255, 255, 255, 0.1);
     --icon-box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.2), inset 0px 1px 1px rgba(255, 255, 255, 0.1);
     --elevated-card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
@@ -213,6 +222,9 @@
     --color-heatmap-2-border: var(--heatmap-2-border);
     --color-heatmap-3: var(--heatmap-3);
     --color-heatmap-3-border: var(--heatmap-3-border);
+
+    --color-typing-mismatch: var(--typing-mismatch);
+    --color-typing-mismatch-bg: var(--typing-mismatch-bg);
 
     --shadow-card-3d: var(--card-3d-shadow);
     --shadow-icon-box: var(--icon-box-shadow);

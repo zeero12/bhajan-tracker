@@ -231,6 +231,16 @@ export const STRINGS = {
     emptyFinishStatus: 'Ready whenever you wish to begin.',
     clearedStatus: 'Session cleared.',
     caption: 'Chant with devotion. Each mala brings you closer to spiritual peace.',
+    typing: {
+      hint: 'Start typing. Backspace to correct.',
+      twoLineHint: 'Press Enter or Space for the next line.',
+      tapToStart: 'Tap here to start typing',
+      tapToContinue: 'Tap to continue typing',
+      charCounter: (typed: string, total: string) =>
+        `${typed} / ${total} characters`,
+      inputAria: 'Type the mantra text',
+      caption: 'Type with devotion. Each mala brings you closer to spiritual peace.',
+    },
     stats: {
       gridAria: "Today's Naam Jap summary",
       todayProgressTitle: "Today's progress",

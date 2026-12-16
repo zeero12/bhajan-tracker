@@ -10,6 +10,7 @@ import {
   Theme,
 } from '../types';
 import {
+  endSession,
   formatDuration,
   formatNumber,
   getLastApproxNaam,
@@ -34,6 +35,7 @@ import {
 import { STRINGS } from '../strings';
 import { YearlyGrid } from './YearGrid';
 import { InsightsScreen } from './InsightsScreen';
+import { NaamJapScreen } from './NaamJapScreen';
 
 const BHAKTI_DATA_UPDATED_EVENT = 'bhakti-data-updated';
 
@@ -55,23 +57,41 @@ const METHOD_STARTERS: Record<LogMethod, number> = {
   time: 5,
 };
 
-function NaamJapScreenPlaceholder({
+function AppHeader({
   onSettingsClick,
+  rightSlot,
 }: {
   onSettingsClick: () => void;
+  rightSlot?: React.ReactNode;
 }) {
   return (
-    <div className="h-full bg-background flex items-center justify-center relative">
-      <p className="text-muted-foreground text-sm">
-        {STRINGS.home.naamJapPlaceholder}
-      </p>
-      <button
-        type="button"
-        onClick={onSettingsClick}
-        className="absolute top-4 right-4 min-h-[44px] px-3 text-primary text-sm font-semibold cursor-pointer"
-      >
-        {STRINGS.home.settingsPlaceholder}
-      </button>
+    <div className="px-6 pt-4 pb-3 shrink-0">
+      <div className="flex items-center justify-between gap-2 h-11">
+        <button
+          type="button"
+          onClick={onSettingsClick}
+          aria-label={STRINGS.home.settingsLabel}
+          className="min-w-[44px] min-h-[44px] -ml-2 rounded-xl text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer shrink-0"
+        >
+          <Sliders size={20} className="rotate-90" />
+        </button>
+
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 rounded-full border-2 flex items-center justify-center border-badge-ring-border bg-badge-ring-bg shrink-0">
+            <Sparkles size={14} className="text-primary" />
+          </div>
+          <div className="flex items-baseline truncate">
+            <span className="text-base font-bold tracking-tight text-foreground">
+              {STRINGS.home.brandFirst}
+            </span>
+            <span className="text-base font-light tracking-wide ml-1 text-foreground/75">
+              {STRINGS.home.brandSecond}
+            </span>
+          </div>
+        </div>
+
+        {rightSlot ?? <div className="w-11 shrink-0" aria-hidden="true" />}
+      </div>
     </div>
   );
 }
@@ -477,6 +497,14 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
     window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
   };
 
+  const handleSwitchMainTab = (nextTab: 'home' | 'naam_jap') => {
+    if (activeMainTab === 'naam_jap' && nextTab !== 'naam_jap') {
+      endSession();
+      window.dispatchEvent(new Event(BHAKTI_DATA_UPDATED_EVENT));
+    }
+    setActiveMainTab(nextTab);
+  };
+
   return (
     <div className="flex flex-col h-full bg-background relative overflow-hidden pb-16">
       <AnimatePresence>
@@ -485,9 +513,13 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 z-30"
+            className="absolute inset-x-0 top-0 bottom-16 z-30"
           >
-            <NaamJapScreenPlaceholder onSettingsClick={() => setShowSettings(true)} />
+            <NaamJapScreen
+              headerSlot={
+                <AppHeader onSettingsClick={() => setShowSettings(true)} />
+              }
+            />
           </motion.div>
         )}
       </AnimatePresence>
@@ -524,31 +556,9 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
         }`}
       >
         {/* 1. Header */}
-        <div className="px-6 pt-4 pb-3 shrink-0">
-          <div className="flex items-center justify-between gap-2 h-11">
-            <button
-              type="button"
-              onClick={() => setShowSettings(true)}
-              aria-label={STRINGS.home.settingsLabel}
-              className="min-w-[44px] min-h-[44px] -ml-2 rounded-xl text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer shrink-0"
-            >
-              <Sliders size={20} className="rotate-90" />
-            </button>
-
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-full border-2 flex items-center justify-center border-badge-ring-border bg-badge-ring-bg shrink-0">
-                <Sparkles size={14} className="text-primary" />
-              </div>
-              <div className="flex items-baseline truncate">
-                <span className="text-base font-bold tracking-tight text-foreground">
-                  {STRINGS.home.brandFirst}
-                </span>
-                <span className="text-base font-light tracking-wide ml-1 text-foreground/75">
-                  {STRINGS.home.brandSecond}
-                </span>
-              </div>
-            </div>
-
+        <AppHeader
+          onSettingsClick={() => setShowSettings(true)}
+          rightSlot={
             <button
               type="button"
               onClick={() => setShowInsights(true)}
@@ -558,8 +568,8 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
               <BarChart2 size={14} />
               <span>{STRINGS.insights.entryButton}</span>
             </button>
-          </div>
-        </div>
+          }
+        />
 
         {/* 2. Progress Card */}
         <div className="mx-6 mb-3.5 p-5 rounded-[24px] border border-border border-b-[6px] border-b-border-card-b bg-card shadow-elevated-card shrink-0">
@@ -844,7 +854,7 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
       <div className="absolute bottom-0 left-0 right-0 h-16 border-t border-border/30 bg-background/85 backdrop-blur-md flex z-40">
         <button
           type="button"
-          onClick={() => setActiveMainTab('home')}
+          onClick={() => handleSwitchMainTab('home')}
           className={`flex-1 min-h-[44px] flex flex-col items-center justify-center gap-1 h-full border-t-2 cursor-pointer transition-colors ${
             activeMainTab === 'home'
               ? 'border-primary text-primary'
@@ -859,7 +869,7 @@ export function HomeScreen({ theme: _theme }: { theme: Theme }) {
 
         <button
           type="button"
-          onClick={() => setActiveMainTab('naam_jap')}
+          onClick={() => handleSwitchMainTab('naam_jap')}
           className={`flex-1 min-h-[44px] flex flex-col items-center justify-center gap-1 h-full border-t-2 cursor-pointer transition-colors ${
             activeMainTab === 'naam_jap'
               ? 'border-primary text-primary'

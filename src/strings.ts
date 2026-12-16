@@ -198,4 +198,38 @@ export const STRINGS = {
       totalsGroupAria: 'Filter totals by category',
     },
   },
+  naamJap: {
+    modes: {
+      tap: 'Tap',
+      type: 'Type',
+    },
+    modeSwitcherAria: 'Choose Naam Jap mode',
+    mantraLabel: 'Mantra',
+    mantraSelectorAria: 'Select mantra',
+    mantraListAria: 'Available mantras',
+    customStageNote: 'Custom mantra editor arrives in a later step.',
+    typeStagePlaceholderTitle: 'Type Mode',
+    typeStagePlaceholderBody:
+      'Guided mantra typing will be added here in Stage 4.',
+    tapHint: 'Tap to chant one naam',
+    tapCircleAria: (mantraText: string) => `Chant ${mantraText}`,
+    sessionCountLabel: (formattedCount: string) =>
+      `${formattedCount} naam this session`,
+    nextMalaHeading: 'Progress to next mala',
+    malaProgress: (current: string, total: string) => `${current} / ${total}`,
+    malaCompleteTitle: 'A mala is complete.',
+    malaCompleteCount: (formattedMaalas: string, isSingular: boolean) =>
+      `${formattedMaalas} ${isSingular ? 'mala' : 'malas'} in this session`,
+    finishButton: 'Finish',
+    clearButton: 'Clear this session',
+    clearConfirmTitle: (formattedCount: string) =>
+      `Remove ${formattedCount} naam from this session?`,
+    clearConfirmYes: 'Yes, clear',
+    clearConfirmCancel: 'Keep',
+    finishedStatus: (formattedCount: string) =>
+      `Session saved (${formattedCount} naam).`,
+    emptyFinishStatus: 'Ready whenever you wish to begin.',
+    clearedStatus: 'Session cleared.',
+    caption: 'Chant with devotion. Each mala brings you closer to spiritual peace.',
+  },
 } as const;
